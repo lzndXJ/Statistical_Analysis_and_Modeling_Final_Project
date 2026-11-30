@@ -19,8 +19,7 @@ from zipfile import ZipFile
 
 from lxml import html
 
-from clean_passenger import END, HKT, ROOT, START, json_bytes, sha256
-from explore_traffic import publish_artifact
+from clean_passenger import END, HKT, ROOT, START, json_bytes, publish_artifact, sha256
 from merge_traffic_calendar import PSR_LEVELS, WEATHER, WEATHER_FIELDS
 
 OUTPUT = WEATHER.parent

@@ -11,8 +11,8 @@
   "calendar_rows": 1035,
   "expected_days": 1035,
   "expected_rows": 6210,
-  "rows_after": 6210,
-  "unique_keys_after": 6210,
+  "rows_after": 6182,
+  "unique_keys_after": 6182,
   "duplicate_passenger_keys": [],
   "duplicate_calendar_dates": [],
   "unmatched_passenger_dates": [],
@@ -37,15 +37,14 @@
     "mainland_makeup_workday_for",
     "hk_source_url",
     "mainland_source_url",
-    "forecast_psr",
-    "tc_signal_at_cutoff"
+    "forecast_psr"
   ],
   "weather": {
     "rows": 1035,
     "features_match_source": true,
     "cutoff_hkt": "D-1 18:00",
     "forecast_psr": {
-      "available_days": 1034,
+      "available_days": 1031,
       "missing_dates": [
         "2024-12-20"
       ],
@@ -54,19 +53,8 @@
         "Low": 664,
         "Medium Low": 112,
         "Medium": 74,
-        "Medium High": 72,
-        "High": 112
-      }
-    },
-    "tc_signal_at_cutoff": {
-      "available_days": 1035,
-      "days_by_signal": {
-        "0": 985,
-        "1": 31,
-        "3": 16,
-        "8": 3,
-        "9": 0,
-        "10": 0
+        "Medium High": 71,
+        "High": 110
       }
     }
   },
@@ -85,46 +73,312 @@
     },
     "is_weekend": {
       "calendar_days": 295,
-      "joined_rows": 1770
+      "joined_rows": 1764
     }
   },
   "rows_by_year": {
-    "2024": 2196,
-    "2025": 2190,
+    "2024": 2189,
+    "2025": 2169,
     "2026": 1824
   },
   "groups": [
     {
       "control_point": "Lo Wu",
       "direction": "arrival",
-      "rows": 1035
+      "rows": 1030
     },
     {
       "control_point": "Lo Wu",
       "direction": "departure",
-      "rows": 1035
+      "rows": 1031
     },
     {
       "control_point": "Lok Ma Chau Spur Line",
       "direction": "arrival",
-      "rows": 1035
+      "rows": 1028
     },
     {
       "control_point": "Lok Ma Chau Spur Line",
       "direction": "departure",
-      "rows": 1035
+      "rows": 1030
     },
     {
       "control_point": "Shenzhen Bay",
       "direction": "arrival",
-      "rows": 1035
+      "rows": 1031
     },
     {
       "control_point": "Shenzhen Bay",
       "direction": "departure",
-      "rows": 1035
+      "rows": 1032
     }
   ],
-  "output_bytes": 550413,
-  "output_sha256": "29416760cf14f420231907a56362927a86d4073c35aabfcb40d294bd6096fac1"
+  "output_bytes": 535897,
+  "output_sha256": "9de67f4443b4e57a25f27d4e834a0a99e0747b41a9d28f47b3f5d32662561198",
+  "observed_days_after": 1032,
+  "screening": {
+    "training_end": "2025-08-31",
+    "screening_end": "2026-05-31",
+    "minimum_observed_signal": 8,
+    "rows_excluded": 28,
+    "dates_without_output_rows": [
+      "2025-07-20",
+      "2025-09-23",
+      "2025-09-24"
+    ],
+    "excluded": [
+      {
+        "date": "2024-09-05",
+        "control_point": "Lo Wu",
+        "direction": "arrival",
+        "original_row": 1490,
+        "passengers": 51588,
+        "tc_signal_on_date": 8,
+        "lower_fence": 57475.5
+      },
+      {
+        "date": "2024-09-05",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 1492,
+        "passengers": 44461,
+        "tc_signal_on_date": 8,
+        "lower_fence": 50589.5
+      },
+      {
+        "date": "2024-09-06",
+        "control_point": "Lo Wu",
+        "direction": "arrival",
+        "original_row": 1496,
+        "passengers": 46827,
+        "tc_signal_on_date": 8,
+        "lower_fence": 57475.5
+      },
+      {
+        "date": "2024-09-06",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 1498,
+        "passengers": 33844,
+        "tc_signal_on_date": 8,
+        "lower_fence": 50589.5
+      },
+      {
+        "date": "2024-09-06",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "departure",
+        "original_row": 1499,
+        "passengers": 41130,
+        "tc_signal_on_date": 8,
+        "lower_fence": 46619.0
+      },
+      {
+        "date": "2024-09-06",
+        "control_point": "Shenzhen Bay",
+        "direction": "arrival",
+        "original_row": 1500,
+        "passengers": 19475,
+        "tc_signal_on_date": 8,
+        "lower_fence": 22083.5
+      },
+      {
+        "date": "2024-11-14",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 1912,
+        "passengers": 49017,
+        "tc_signal_on_date": 8,
+        "lower_fence": 50589.5
+      },
+      {
+        "date": "2025-07-20",
+        "control_point": "Lo Wu",
+        "direction": "arrival",
+        "original_row": 3398,
+        "passengers": 36113,
+        "tc_signal_on_date": 10,
+        "lower_fence": 56092.5
+      },
+      {
+        "date": "2025-07-20",
+        "control_point": "Lo Wu",
+        "direction": "departure",
+        "original_row": 3399,
+        "passengers": 12231,
+        "tc_signal_on_date": 10,
+        "lower_fence": 42279.0
+      },
+      {
+        "date": "2025-07-20",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 3400,
+        "passengers": 25434,
+        "tc_signal_on_date": 10,
+        "lower_fence": 63085.0
+      },
+      {
+        "date": "2025-07-20",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "departure",
+        "original_row": 3401,
+        "passengers": 11594,
+        "tc_signal_on_date": 10,
+        "lower_fence": 40492.5
+      },
+      {
+        "date": "2025-07-20",
+        "control_point": "Shenzhen Bay",
+        "direction": "arrival",
+        "original_row": 3402,
+        "passengers": 10275,
+        "tc_signal_on_date": 10,
+        "lower_fence": 23543.0
+      },
+      {
+        "date": "2025-07-20",
+        "control_point": "Shenzhen Bay",
+        "direction": "departure",
+        "original_row": 3403,
+        "passengers": 4349,
+        "tc_signal_on_date": 10,
+        "lower_fence": 23147.5
+      },
+      {
+        "date": "2025-09-08",
+        "control_point": "Lo Wu",
+        "direction": "departure",
+        "original_row": 3699,
+        "passengers": 50348,
+        "tc_signal_on_date": 8,
+        "lower_fence": 53719.0
+      },
+      {
+        "date": "2025-09-08",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 3700,
+        "passengers": 43779,
+        "tc_signal_on_date": 8,
+        "lower_fence": 50589.5
+      },
+      {
+        "date": "2025-09-08",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "departure",
+        "original_row": 3701,
+        "passengers": 33583,
+        "tc_signal_on_date": 8,
+        "lower_fence": 46619.0
+      },
+      {
+        "date": "2025-09-23",
+        "control_point": "Lo Wu",
+        "direction": "arrival",
+        "original_row": 3788,
+        "passengers": 27340,
+        "tc_signal_on_date": 8,
+        "lower_fence": 57475.5
+      },
+      {
+        "date": "2025-09-23",
+        "control_point": "Lo Wu",
+        "direction": "departure",
+        "original_row": 3789,
+        "passengers": 34648,
+        "tc_signal_on_date": 8,
+        "lower_fence": 53719.0
+      },
+      {
+        "date": "2025-09-23",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 3790,
+        "passengers": 22392,
+        "tc_signal_on_date": 8,
+        "lower_fence": 50589.5
+      },
+      {
+        "date": "2025-09-23",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "departure",
+        "original_row": 3791,
+        "passengers": 26884,
+        "tc_signal_on_date": 8,
+        "lower_fence": 46619.0
+      },
+      {
+        "date": "2025-09-23",
+        "control_point": "Shenzhen Bay",
+        "direction": "arrival",
+        "original_row": 3792,
+        "passengers": 14388,
+        "tc_signal_on_date": 8,
+        "lower_fence": 22083.5
+      },
+      {
+        "date": "2025-09-23",
+        "control_point": "Shenzhen Bay",
+        "direction": "departure",
+        "original_row": 3793,
+        "passengers": 16490,
+        "tc_signal_on_date": 8,
+        "lower_fence": 19794.5
+      },
+      {
+        "date": "2025-09-24",
+        "control_point": "Lo Wu",
+        "direction": "arrival",
+        "original_row": 3794,
+        "passengers": 7153,
+        "tc_signal_on_date": 10,
+        "lower_fence": 57475.5
+      },
+      {
+        "date": "2025-09-24",
+        "control_point": "Lo Wu",
+        "direction": "departure",
+        "original_row": 3795,
+        "passengers": 2741,
+        "tc_signal_on_date": 10,
+        "lower_fence": 53719.0
+      },
+      {
+        "date": "2025-09-24",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "arrival",
+        "original_row": 3796,
+        "passengers": 5523,
+        "tc_signal_on_date": 10,
+        "lower_fence": 50589.5
+      },
+      {
+        "date": "2025-09-24",
+        "control_point": "Lok Ma Chau Spur Line",
+        "direction": "departure",
+        "original_row": 3797,
+        "passengers": 2022,
+        "tc_signal_on_date": 10,
+        "lower_fence": 46619.0
+      },
+      {
+        "date": "2025-09-24",
+        "control_point": "Shenzhen Bay",
+        "direction": "arrival",
+        "original_row": 3798,
+        "passengers": 3708,
+        "tc_signal_on_date": 10,
+        "lower_fence": 22083.5
+      },
+      {
+        "date": "2025-09-24",
+        "control_point": "Shenzhen Bay",
+        "direction": "departure",
+        "original_row": 3799,
+        "passengers": 881,
+        "tc_signal_on_date": 10,
+        "lower_fence": 19794.5
+      }
+    ]
+  }
 }

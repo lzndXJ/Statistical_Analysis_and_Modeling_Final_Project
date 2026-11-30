@@ -16,9 +16,10 @@ import sys
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from urllib.request import Request, urlopen
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 RAW = DATA / "raw" / "statistics_on_daily_passenger_traffic.csv.gz"
 SOURCE = DATA / "raw" / "passenger_source.json"
@@ -42,6 +43,18 @@ def sha256(payload):
 
 def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def publish_artifact(staged, output):
+    # A replacement created in the output directory inherits its permissions.
+    temporary = NamedTemporaryFile(dir=output, prefix=".artifact-", suffix=".tmp", delete=False)
+    replacement = Path(temporary.name)
+    try:
+        with temporary:
+            temporary.write(staged.read_bytes())
+        replacement.replace(output / staged.name)
+    finally:
+        replacement.unlink(missing_ok=True)
 
 
 class DataQualityError(ValueError):

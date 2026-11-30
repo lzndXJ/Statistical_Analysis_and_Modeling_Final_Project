@@ -1,4 +1,4 @@
-"""Rebuild the Issue #10 exploratory tables and figures from the reviewed CSV."""
+"""Rebuild the Issue #10 exploratory tables from the reviewed sources."""
 
 import argparse
 import csv
@@ -6,16 +6,20 @@ import gzip
 import io
 import json
 import platform
+import sys
 from importlib.metadata import version
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
+CODE_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(CODE_DIR / "数据准备"))
+
 from clean_passenger import DIRECTIONS, END, POINTS, RAW, RAW_FIELDS, ROOT, SOURCE, START
 from clean_passenger import FIELDS as PASSENGER_FIELDS
-from clean_passenger import json_bytes, sha256
-from merge_traffic_calendar import BASE_FIELDS, KEY, OUTPUT_FIELDS, read_csv
+from clean_passenger import json_bytes, publish_artifact, sha256
+from merge_traffic_calendar import BASE_FIELDS, FULL_FIELDS, KEY, read_csv, read_full_traffic
 from merge_traffic_calendar import OUTPUT as TRAFFIC_CSV
 
 GROUP = KEY[1:]
@@ -23,13 +27,12 @@ COUNTS = PASSENGER_FIELDS[3:]
 CALENDAR_FLAGS = ["is_weekend", "hk_holiday", "mainland_holiday", "mainland_makeup_workday"]
 CALENDAR_NAMES = ["hk_holiday_name", "mainland_holiday_name", "mainland_makeup_workday_for"]
 DEFAULT_OUTPUT = ROOT / "docs" / "探索分析" / "图表"
-TREND_WINDOW = 28
 COMPARABLE_LAST_MONTH = 10
 
 
 def read_traffic(payload):
     """Check one record per date, port and direction and one calendar per date."""
-    rows = read_csv(payload, OUTPUT_FIELDS, TRAFFIC_CSV.name, legacy_fields=BASE_FIELDS)
+    rows = read_csv(payload, FULL_FIELDS, TRAFFIC_CSV.name, legacy_fields=BASE_FIELDS)
     traffic = pd.DataFrame(rows, columns=BASE_FIELDS)
     traffic["date"] = pd.to_datetime(traffic["date"], format="%Y-%m-%d")
     numeric_columns = COUNTS + CALENDAR_FLAGS
@@ -163,22 +166,8 @@ def verify_extremes(traffic, raw_payload):
     return extremes[columns]
 
 
-def publish_artifact(staged, output):
-    # Create the replacement in the output directory so it inherits its permissions.
-    temporary = NamedTemporaryFile(dir=output, prefix=".eda-", suffix=".tmp", delete=False)
-    replacement = Path(temporary.name)
-    try:
-        with temporary:
-            temporary.write(staged.read_bytes())
-        replacement.replace(output / staged.name)
-    finally:
-        replacement.unlink(missing_ok=True)
-
-
 def rebuild(output):
-    from traffic_eda_plots import DPI, write_figures
-
-    traffic_payload = TRAFFIC_CSV.read_bytes()
+    traffic_payload = read_full_traffic()
     traffic, daily = read_traffic(traffic_payload)
     raw_payload = read_official_snapshot()
     views = calendar_views(daily)
@@ -192,24 +181,23 @@ def rebuild(output):
         "verified_extremes.csv": extremes,
     }
 
-    # Build the complete set before replacing any of the previous results.
+    # Stage all tables before replacing any of the previous results.
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".eda-", dir=output.parent) as temporary:
         staged = Path(temporary)
         for name, table in tables.items():
             table.to_csv(staged / name, index=False, encoding="utf-8", lineterminator="\n",
                          date_format="%Y-%m-%d", float_format="%.2f")
-        write_figures(staged, traffic, views, overlap, TREND_WINDOW)
         artifacts = sorted(staged.iterdir())
         manifest = {
-            "reproduce_command": "python code/explore_traffic.py",
+            "reproduce_command": f'python "{Path(__file__).resolve().relative_to(ROOT).as_posix()}"',
             "input_files": {
                 TRAFFIC_CSV.relative_to(ROOT).as_posix(): {"sha256": sha256(traffic_payload)},
                 RAW.relative_to(ROOT).as_posix(): {"uncompressed_sha256": sha256(raw_payload)},
             },
             "runtime": {
                 "python": platform.python_version(),
-                **{package: version(package) for package in ("pandas", "numpy", "matplotlib", "pillow")},
+                **{package: version(package) for package in ("pandas", "numpy")},
             },
             "parameters": {
                 "first_date": START.isoformat(),
@@ -217,10 +205,8 @@ def rebuild(output):
                 "days": len(daily),
                 "observations": len(traffic),
                 "unit": "passenger trips",
-                "trailing_mean_days": TREND_WINDOW,
                 "matched_year_months": [1, COMPARABLE_LAST_MONTH],
                 "calendar_baseline": "ordinary_weekday",
-                "png_dpi": DPI,
                 "random_seed": None,
             },
             "output_sha256": {path.name: sha256(path.read_bytes()) for path in artifacts},

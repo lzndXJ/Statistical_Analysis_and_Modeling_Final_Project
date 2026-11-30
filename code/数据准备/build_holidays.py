@@ -9,7 +9,7 @@ from pathlib import Path
 
 START = date(2024, 1, 1)
 END = date(2026, 10, 31)
-OUTPUT = Path(__file__).resolve().parents[1] / "data" / "holidays.csv"
+OUTPUT = Path(__file__).resolve().parents[2] / "data" / "holidays.csv"
 
 HK_SOURCES = {
     2024: "https://www.info.gov.hk/gia/general/202305/25/P2023052500209.htm",

@@ -1,15 +1,18 @@
 """Measure descriptive weather–traffic associations for Issue #10."""
 
 import argparse
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
-from clean_passenger import HKT, ROOT
-from explore_traffic import TRAFFIC_CSV, publish_artifact, read_traffic
-from merge_traffic_calendar import PSR_LEVELS, TC_SIGNAL_LEVELS, WEATHER
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "数据准备"))
+
+from clean_passenger import HKT, ROOT, publish_artifact
+from explore_traffic import read_traffic
+from merge_traffic_calendar import PSR_LEVELS, TC_SIGNAL_LEVELS, WEATHER, read_full_traffic
 
 OUTPUT = ROOT / "docs" / "探索分析" / "天气关联"
 FOCAL_DATE = pd.Timestamp("2025-09-24")
@@ -135,7 +138,7 @@ def main():
     parser.add_argument("--weather", type=Path, default=WEATHER)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT)
     args = parser.parse_args()
-    traffic, calendar = read_traffic(TRAFFIC_CSV.read_bytes())
+    traffic, calendar = read_traffic(read_full_traffic())
     weather = read_weather(args.weather, calendar.index)
     result = measure(traffic, calendar, weather)
     args.output_dir.mkdir(parents=True, exist_ok=True)
