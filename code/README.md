@@ -2,6 +2,13 @@
 
 课程要求把项目完整源代码放入 `code/`。代码随数据和分析工作逐步提交。
 
+| 目录 | 内容 |
+| --- | --- |
+| [数据准备](数据准备/) | 客流、日历与天气整理，合表脚本及数据核验测试 |
+| [探索分析](探索分析/) | 客流探索和天气关联分析的运行入口 |
+| [回归建模](回归建模/) | 次日客流回归的 Python 脚本 |
+| [绘图](绘图/) | 各阶段的绘图代码 |
+
 | 工作 | 源码交付 |
 | --- | --- |
 | 数据准备 | 客流清洗、日历与天气整理，以及生成共用分析主表的脚本 |
@@ -17,15 +24,83 @@
 在仓库根目录用 Python 3.10+ 运行。环境已有相应依赖时，可直接执行第二行。
 
 ```powershell
-python -m pip install pandas==2.3.3 matplotlib==3.10.6
-python code/explore_traffic.py
+python -m pip install pandas==2.3.3
+python "code/探索分析/explore_traffic.py"
 ```
 
-脚本从 `data/traffic_calendar.csv` 读取客流和日历字段，并读取用于极值核对的官方快照。生成五张 CSV、三幅 300 DPI PNG 图和一份复现清单。输出位于 [docs/探索分析/图表/](../docs/探索分析/图表/)。可用 `python code/explore_traffic.py --output-dir tmp/issue-10-eda-check` 在另一个目录重跑。
+脚本从三张来源表在内存中重建 #10 当时的完整合表，并读取用于极值核对的官方快照。生成五张 CSV 和一份复现清单。清单中的主表哈希对应未筛选的完整合表，三幅 PNG 是 #10 的留档图。输出位于 [docs/探索分析/图表/](../docs/探索分析/图表/)。可用 `python "code/探索分析/explore_traffic.py" --output-dir tmp/issue-10-eda-check` 在另一个目录重跑。
 
 CSV 人次以原始单位计，`sd_passengers` 为样本标准差，四分位数用线性插值，浮点统计量保留两位小数。图内采用 Matplotlib 自带字体和英文标注，中文图注说明坐标、日期组和样本数。读表和图的顺序见[客流探索分析](../docs/探索分析/客流探索分析.md)。
 
-`python code/explore_weather_traffic.py` 读取 `data/weather_daily.csv`，离线重跑天气关联试验。`python code/build_weather_eda_inputs.py` 从原始缓存重建逐日天气表和来源清单，默认写入 `data/`。该步骤需要 `lxml` 及上述分析环境，按需使用 `--download` 下载缺少的缓存。 [天气来源与复算说明](../docs/探索分析/天气关联/天气与客流.md)
+`python "code/探索分析/explore_weather_traffic.py"` 读取 `data/weather_daily.csv`，离线重跑天气关联试验。`python "code/数据准备/build_weather_eda_inputs.py"` 从原始缓存重建逐日天气表和来源清单，默认写入 `data/`。重建天气来源需要 `lxml`，按需使用 `--download` 下载缺少的缓存。 [天气来源与复算说明](../docs/探索分析/天气关联/天气与客流.md)
+
+## 次日客流回归（Issue #12）
+
+| 脚本 | 用途 |
+| --- | --- |
+| [历史客流回归.py](回归建模/历史客流回归.py) | 方案一。用历史客流、口岸方向和星期几预测次日客流。 |
+| [节假日回归.py](回归建模/节假日回归.py) | 方案二。在方案一基础上加入两地节假日和内地补班。 |
+| [降雨预报回归.py](回归建模/降雨预报回归.py) | 方案三。在方案二基础上加入次日降雨预报。 |
+| [星期交互降雨回归.py](回归建模/星期交互降雨回归.py) | 方案四（定版）。在方案三基础上，让各口岸方向有各自的星期效应。 |
+| [四方案对照.py](回归建模/四方案对照.py) | 一次运行四个方案，生成供绘图使用的验证预测和误差表。 |
+| [回归试验复算.py](回归建模/回归试验复算.py) | 复算早期的基础与降雨回归、星期交互和周末权重试验。 |
+| [回归公共模块.py](回归建模/回归公共模块.py) | 提供共享的数据读取、特征计算、回归拟合和评分。 |
+
+回归使用筛选后的分析主表，并按日期从完整客流清洗表取历史值。脚本用 NumPy 做最小二乘拟合，用 pandas 整理数据和结果。以下命令在仓库根目录运行，本次复算使用 Python 3.13.9。环境已有依赖时可直接运行第二行。 [四方案对照脚本](回归建模/四方案对照.py) · [建模方案](../docs/建模方案/建模方案.md) · [回归结果](../docs/回归建模/回归结果.md)
+
+```powershell
+python -m pip install numpy==2.3.5 pandas==2.3.3 matplotlib==3.10.6
+python -X utf8 -B "code/回归建模/四方案对照.py"
+```
+
+四档回归的逐日预测与分组指标默认保存到 `docs/回归建模/四方案对照/`，可用 `--output-dir tmp/issue-12-four-model-review` 在独立目录复算。
+
+### 独立运行四种方案
+
+四条命令依次复算历史客流回归、节假日回归、降雨预报回归和定版回归的验证指标。传入 `--output-dir <目录>` 可导出对应方法的逐日预测及分组指标。数据读取、历史客流匹配、最小二乘求解和评分由 [公共模块](回归建模/回归公共模块.py) 提供。
+
+```powershell
+python -X utf8 -B "code/回归建模/历史客流回归.py"
+python -X utf8 -B "code/回归建模/节假日回归.py"
+python -X utf8 -B "code/回归建模/降雨预报回归.py"
+python -X utf8 -B "code/回归建模/星期交互降雨回归.py"
+```
+
+### 选定的次日客流回归
+
+选定方案为降雨预报版加「口岸方向 × 星期几」，独立入口为 [星期交互降雨回归.py](回归建模/星期交互降雨回归.py)。以下命令批量复算星期交互这一轮，逐日预测和指标写入 `docs/回归建模/星期交互试验/`。以逐日表的 `pred_linear_rain` 作为选定版本的人次预测。 [选型记录](../docs/回归建模/回归结果.md#选定模型与交接)
+
+```powershell
+python -X utf8 -B "code/回归建模/回归试验复算.py" --weekday-interaction
+```
+
+### 周末客流权重试验
+
+在星期交互试验上添加标准化的七天前客流与普通周末标记的乘积。逐日预测和分组指标默认写入 `docs/回归建模/周末客流权重试验/`。 [最后一轮验证对比](../docs/回归建模/回归结果.md#周末客流权重试验)
+
+```powershell
+python -X utf8 -B "code/回归建模/回归试验复算.py" --weekend-lag-interaction
+```
+
+### 验证结果绘图
+
+绘图脚本读取 `docs/回归建模/四方案对照/` 中的验证结果。在仓库根目录执行，每个命令用 Matplotlib 生成一张 300 DPI PNG 到 `docs/figures/`。以下六个入口分别绘制三个口岸入境和出境的实测与四种预测，共用完整验证期的横轴和客流刻度。 [图形诊断](../docs/回归建模/回归结果.md#图形诊断)
+
+```powershell
+python -X utf8 -B "code/绘图/罗湖入境折线图.py"
+python -X utf8 -B "code/绘图/罗湖出境折线图.py"
+python -X utf8 -B "code/绘图/落马洲支线入境折线图.py"
+python -X utf8 -B "code/绘图/落马洲支线出境折线图.py"
+python -X utf8 -B "code/绘图/深圳湾入境折线图.py"
+python -X utf8 -B "code/绘图/深圳湾出境折线图.py"
+```
+
+整体 MAE 柱状图和分日期 MAE 点图使用六个口岸方向的验证记录。
+
+```powershell
+python -X utf8 -B "code/绘图/整体误差柱状图.py"
+python -X utf8 -B "code/绘图/不同日期误差分面点图.py"
+```
 
 ## 客流数据（Issue #1）
 
@@ -33,47 +108,47 @@ CSV 人次以原始单位计，`sd_passengers` 为样本标准差，四分位数
 
 ```bash
 # 使用已提交的官方快照离线重建清洗 CSV 和机器核验结果
-python code/clean_passenger.py
+python "code/数据准备/clean_passenger.py"
 
 # 只核对，不联网、不改写文件；不一致时退出码为 1
-python code/clean_passenger.py --check
+python "code/数据准备/clean_passenger.py" --check
 
 # 质量规则回归测试：缺报、重复、非法人次、日期、分项加总等
-python -m unittest discover -s code -p "test_*.py" -v
+python -m unittest discover -s "code/数据准备" -p "test_*.py" -v
 
 # 仅在需要更新来源时运行：联网下载、核验后替换快照并重建
-python code/clean_passenger.py --download
+python "code/数据准备/clean_passenger.py" --download
 
 # 可选：联网重取四份官方历史快照，更新发布时间的样本证据
-python code/probe_passenger_release.py
+python "code/数据准备/probe_passenger_release.py"
 ```
 
 `clean_passenger.py` 从 `data/raw/` 读取原表及来源记录，生成 `data/passenger_daily.csv` 和 `data/passenger_audit.json`。原表按 `DD-MM-YYYY` 解析，只接受指定三个口岸和两个方向。原表末尾的空列经验证为空后移除；发现缺报、重复、非法人次或分项加总不一致时，在终端列出异常并终止，不填零、不静默去重，不覆盖已有清洗交付。官方原值为零时保留并在核验结果列出。
 
 `--check` 验证原始 CSV 的 SHA-256、字节数、来源 URL，再逐字节比较生成的清洗表及核验 JSON。它不会重新访问官方网站；更新官方版本后，必须重新审阅核验说明、极值和文件大小。`probe_passenger_release.py` 的归档时间仅用于有限样本的可得性核查，不作为固定发布时间保证。
 
-假期表可用 `python code/build_holidays.py --check` 单独检查。
+假期表可用 `python "code/数据准备/build_holidays.py" --check` 单独检查。
 
-## 分析主表（Issue #3、#10）
+## 分析主表（Issue #3、#10、#12）
 
-`merge_traffic_calendar.py` 读取 `data/passenger_daily.csv`、`data/holidays.csv` 和 `data/weather_daily.csv`，按目标日 `date` 做多对一左连接。输出 `data/traffic_calendar.csv` 和 `data/traffic_calendar_audit.json`。主表包含客流 7 列、日历 9 列及 `forecast_psr`、`tc_signal_at_cutoff` 两列天气特征。以下命令只需 Python 3.10+ 标准库，可离线运行。
+`merge_traffic_calendar.py` 按目标日连接客流、日历和次日显著降雨概率。常态下界从训练区间估计，筛选应用到训练和验证区间。对低于下界的客流记录，用公开的警告记录核对发生日，再排除同时符合两个条件的记录。输出 `data/traffic_calendar.csv` 和 `data/traffic_calendar_audit.json`。主表含客流 7 列、日历 9 列和降雨预报 `forecast_psr`。以下命令只需 Python 3.10+ 标准库，可离线运行。 [筛选规则](../data/README.md#常态客流筛选issue-12)
 
 ```bash
 # 先核对客流与日历输入
-python code/clean_passenger.py --check
-python code/build_holidays.py --check
+python "code/数据准备/clean_passenger.py" --check
+python "code/数据准备/build_holidays.py" --check
 
 # 重建分析表与核验结果
-python code/merge_traffic_calendar.py
+python "code/数据准备/merge_traffic_calendar.py"
 
 # 只校验现有交付；不写文件，内容不一致时退出码为 1
-python code/merge_traffic_calendar.py --check
+python "code/数据准备/merge_traffic_calendar.py" --check
 
 # 客流清洗及合表测试
-python -m unittest discover -s code -p "test_*.py" -v
+python -m unittest discover -s "code/数据准备" -p "test_*.py" -v
 ```
 
-合表前检查客流主键、人次及加总、日历标记和三张输入表的日期覆盖。天气检查包含台风信号编号、降雨概率等级，以及预报发布和归档时间是否满足 D−1 日香港时间 18:00 截止规则。日历与天气各需每天一行，缺失日期、重复及非法值会报错。2024-12-20 的天气行保留预报空值，仍可正常按日连接。
+合表前检查客流主键、人次及加总、日历标记和三张输入表的日期覆盖。预报检查包括降雨概率等级，以及预报发布和归档时间是否满足 D−1 日香港时间 18:00 截止规则。验证高档警告的记录用于筛选核对。日历与天气各需每天一行，缺失日期、重复及非法值会报错。2024-12-20 的预报留空，仍可正常按日连接。
 
 合表后检查行数、主键和三类字段逐条匹配，按日期、口岸、方向排序，输出 UTF-8 无 BOM、LF 换行的 CSV。核验 JSON 记录行数、天气缺失日期、等级与信号分布、输入及输出的 SHA-256。各输入先解析并按键排序，再用 UTF-8/LF CSV 计算内容校验值。
 

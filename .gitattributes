@@ -11,4 +11,6 @@ data/weather_sources.json text eol=lf
 docs/探索分析/图表/*.csv text eol=lf
 docs/探索分析/图表/*.json text eol=lf
 docs/探索分析/天气关联/*.csv text eol=lf
+code/回归建模/*.py text eol=lf
+docs/回归建模/**/*.csv text eol=lf
 *.gz binary

@@ -176,7 +176,7 @@ class MergeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             expected = merger.merge(merger.PASSENGER.read_bytes(), merger.CALENDAR.read_bytes(),
-                                    merger.WEATHER.read_bytes())
+                                    merger.WEATHER.read_bytes(), screened=True)
             paths = {"OUTPUT": root / "result.csv", "AUDIT": root / "audit.json"}
             paths["OUTPUT"].write_bytes(expected[0])
             paths["AUDIT"].write_bytes(expected[1])
