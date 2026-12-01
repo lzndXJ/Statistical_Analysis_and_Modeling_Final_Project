@@ -1,65 +1,65 @@
 scope,control_point,direction,model,n_days,n_rows,n_actual_high,mae,rmse
-overall,,,linear_history,271,1623,321,10509.1342256205,15307.1351804662
-overall,,,linear_holiday,271,1623,321,10574.4006173591,14544.105562242
-overall,,,linear_rain,271,1623,321,10223.8662031139,14191.0142140456
-overall,,,linear_weekday_rain,271,1623,321,8927.38128612276,12805.7947892236
-port_direction,Lo Wu,arrival,linear_history,271,271,41,10288.6407692278,15911.9463706792
-port_direction,Lo Wu,arrival,linear_holiday,271,271,41,9976.44331604724,14543.358220921
-port_direction,Lo Wu,arrival,linear_rain,271,271,41,9540.63064041103,14203.3817149325
-port_direction,Lo Wu,arrival,linear_weekday_rain,271,271,41,8433.88973305933,12685.300282633
-port_direction,Lo Wu,departure,linear_history,270,270,41,11389.7959985152,16372.239825903
-port_direction,Lo Wu,departure,linear_holiday,270,270,41,11924.5733244469,16442.9729943567
-port_direction,Lo Wu,departure,linear_rain,270,270,41,11577.5916953681,16060.3748273146
-port_direction,Lo Wu,departure,linear_weekday_rain,270,270,41,9621.99362243628,14050.1910220508
-port_direction,Lok Ma Chau Spur Line,arrival,linear_history,270,270,47,9207.90944842047,13864.5502752
-port_direction,Lok Ma Chau Spur Line,arrival,linear_holiday,270,270,47,8879.4929974454,12406.9928846905
-port_direction,Lok Ma Chau Spur Line,arrival,linear_rain,270,270,47,8511.41641969339,12086.9036413531
-port_direction,Lok Ma Chau Spur Line,arrival,linear_weekday_rain,270,270,47,7535.80090654748,11124.7567923882
-port_direction,Lok Ma Chau Spur Line,departure,linear_history,270,270,40,9962.58521464993,14220.027523526
-port_direction,Lok Ma Chau Spur Line,departure,linear_holiday,270,270,40,10308.250509893,14103.7456586968
-port_direction,Lok Ma Chau Spur Line,departure,linear_rain,270,270,40,10067.5929162024,13737.382280703
-port_direction,Lok Ma Chau Spur Line,departure,linear_weekday_rain,270,270,40,8416.88148854299,12021.8416776789
-port_direction,Shenzhen Bay,arrival,linear_history,271,271,71,11442.0202189531,16637.9196298578
-port_direction,Shenzhen Bay,arrival,linear_holiday,271,271,71,11330.1644633546,15145.2106030978
-port_direction,Shenzhen Bay,arrival,linear_rain,271,271,71,11012.1214428641,14831.7968230971
-port_direction,Shenzhen Bay,arrival,linear_weekday_rain,271,271,71,9909.97958490994,13572.6928521027
-port_direction,Shenzhen Bay,departure,linear_history,271,271,81,10760.2850249331,14601.558773506
-port_direction,Shenzhen Bay,departure,linear_holiday,271,271,81,11025.224904701,14319.1105530424
-port_direction,Shenzhen Bay,departure,linear_rain,271,271,81,10631.9437440778,13921.3649670049
-port_direction,Shenzhen Bay,departure,linear_weekday_rain,271,271,81,9641.28678035183,13153.1647049987
-weekend,,,linear_history,78,468,247,12977.5956220308,16169.7035590308
-weekend,,,linear_holiday,78,468,247,13422.0987267332,16643.3259790976
-weekend,,,linear_rain,78,468,247,12861.4171418468,16099.7382008383
-weekend,,,linear_weekday_rain,78,468,247,11614.6832264999,14604.7642046524
-ordinary_weekday,,,linear_history,169,1011,28,7258.04377860828,10277.3931367205
-ordinary_weekday,,,linear_holiday,169,1011,28,7802.94539917313,10783.7625178941
-ordinary_weekday,,,linear_rain,169,1011,28,7511.06271960883,10429.9490810049
-ordinary_weekday,,,linear_weekday_rain,169,1011,28,6191.67537241003,8938.94926401153
-ordinary_weekend,,,linear_history,62,372,207,12460.1901877096,15590.569624595
-ordinary_weekend,,,linear_holiday,62,372,207,12622.1716197571,15698.1475168591
-ordinary_weekend,,,linear_rain,62,372,207,12032.2125412936,15090.6007066149
-ordinary_weekend,,,linear_weekday_rain,62,372,207,10865.6618278955,13459.0221024501
-hk_holiday,,,linear_history,15,90,40,30311.4335484911,37826.5137237485
-hk_holiday,,,linear_holiday,15,90,40,24117.1706683071,29215.3608200476
-hk_holiday,,,linear_rain,15,90,40,23716.1094899875,28910.6448837662
-hk_holiday,,,linear_weekday_rain,15,90,40,22002.0909559771,27365.7312647124
-mainland_holiday,,,linear_history,28,168,55,20272.8126830024,24948.5962278915
-mainland_holiday,,,linear_holiday,28,168,55,17889.0928690752,21480.1811639411
-mainland_holiday,,,linear_rain,28,168,55,17612.3749634174,21319.7206939371
-mainland_holiday,,,linear_weekday_rain,28,168,55,15854.7377971083,19760.6348403081
-both_holidays,,,linear_history,9,54,23,27780.0097942827,32977.293787179
-both_holidays,,,linear_holiday,9,54,23,20304.0873735515,23948.6841755256
-both_holidays,,,linear_rain,9,54,23,19700.4028387705,23541.79904782
-both_holidays,,,linear_weekday_rain,9,54,23,16912.3941089492,20821.6762546888
-mainland_makeup_workday,,,linear_history,6,36,14,12486.4115823258,15325.8295609487
-mainland_makeup_workday,,,linear_holiday,6,36,14,13848.175468881,17249.2682389358
-mainland_makeup_workday,,,linear_rain,6,36,14,13726.6743919101,17074.447262049
-mainland_makeup_workday,,,linear_weekday_rain,6,36,14,12689.3047729079,15269.8198221305
-psr_medium_high_or_high,,,linear_history,28,165,21,7058.93348829078,9318.25832783963
-psr_medium_high_or_high,,,linear_holiday,28,165,21,7659.54882703919,10225.4263300993
-psr_medium_high_or_high,,,linear_rain,28,165,21,8346.20400603032,10210.265855218
-psr_medium_high_or_high,,,linear_weekday_rain,28,165,21,7180.88259367576,8919.68664992433
-either_holiday,,,linear_history,34,204,72,22714.4167706732,29257.110077244
-either_holiday,,,linear_holiday,34,204,72,19997.5109999044,24590.9796191686
-either_holiday,,,linear_rain,34,204,72,19752.4857581343,24420.5120058497
-either_holiday,,,linear_weekday_rain,34,204,72,18286.8375199455,23177.6287908552
+overall,,,linear_history,271,1623,596,10509.1342256205,15307.1351804662
+overall,,,linear_holiday,271,1623,596,10574.4006173591,14544.105562242
+overall,,,linear_rain,271,1623,596,10223.8662031139,14191.0142140456
+overall,,,linear_weekday_rain,271,1623,596,8927.38128612276,12805.7947892236
+port_direction,Lo Wu,arrival,linear_history,271,271,79,10288.6407692278,15911.9463706792
+port_direction,Lo Wu,arrival,linear_holiday,271,271,79,9976.44331604724,14543.358220921
+port_direction,Lo Wu,arrival,linear_rain,271,271,79,9540.63064041103,14203.3817149325
+port_direction,Lo Wu,arrival,linear_weekday_rain,271,271,79,8433.88973305933,12685.300282633
+port_direction,Lo Wu,departure,linear_history,270,270,96,11389.7959985152,16372.239825903
+port_direction,Lo Wu,departure,linear_holiday,270,270,96,11924.5733244469,16442.9729943567
+port_direction,Lo Wu,departure,linear_rain,270,270,96,11577.5916953681,16060.3748273146
+port_direction,Lo Wu,departure,linear_weekday_rain,270,270,96,9621.99362243628,14050.1910220508
+port_direction,Lok Ma Chau Spur Line,arrival,linear_history,270,270,81,9207.90944842047,13864.5502752
+port_direction,Lok Ma Chau Spur Line,arrival,linear_holiday,270,270,81,8879.4929974454,12406.9928846905
+port_direction,Lok Ma Chau Spur Line,arrival,linear_rain,270,270,81,8511.41641969339,12086.9036413531
+port_direction,Lok Ma Chau Spur Line,arrival,linear_weekday_rain,270,270,81,7535.80090654748,11124.7567923882
+port_direction,Lok Ma Chau Spur Line,departure,linear_history,270,270,91,9962.58521464993,14220.027523526
+port_direction,Lok Ma Chau Spur Line,departure,linear_holiday,270,270,91,10308.250509893,14103.7456586968
+port_direction,Lok Ma Chau Spur Line,departure,linear_rain,270,270,91,10067.5929162024,13737.382280703
+port_direction,Lok Ma Chau Spur Line,departure,linear_weekday_rain,270,270,91,8416.88148854299,12021.8416776789
+port_direction,Shenzhen Bay,arrival,linear_history,271,271,114,11442.0202189531,16637.9196298578
+port_direction,Shenzhen Bay,arrival,linear_holiday,271,271,114,11330.1644633546,15145.2106030978
+port_direction,Shenzhen Bay,arrival,linear_rain,271,271,114,11012.1214428641,14831.7968230971
+port_direction,Shenzhen Bay,arrival,linear_weekday_rain,271,271,114,9909.97958490994,13572.6928521027
+port_direction,Shenzhen Bay,departure,linear_history,271,271,135,10760.2850249331,14601.558773506
+port_direction,Shenzhen Bay,departure,linear_holiday,271,271,135,11025.224904701,14319.1105530424
+port_direction,Shenzhen Bay,departure,linear_rain,271,271,135,10631.9437440778,13921.3649670049
+port_direction,Shenzhen Bay,departure,linear_weekday_rain,271,271,135,9641.28678035183,13153.1647049987
+weekend,,,linear_history,78,468,385,12977.5956220308,16169.7035590308
+weekend,,,linear_holiday,78,468,385,13422.0987267332,16643.3259790976
+weekend,,,linear_rain,78,468,385,12861.4171418468,16099.7382008383
+weekend,,,linear_weekday_rain,78,468,385,11614.6832264999,14604.7642046524
+ordinary_weekday,,,linear_history,169,1011,131,7258.04377860828,10277.3931367205
+ordinary_weekday,,,linear_holiday,169,1011,131,7802.94539917313,10783.7625178941
+ordinary_weekday,,,linear_rain,169,1011,131,7511.06271960883,10429.9490810049
+ordinary_weekday,,,linear_weekday_rain,169,1011,131,6191.67537241003,8938.94926401153
+ordinary_weekend,,,linear_history,62,372,325,12460.1901877096,15590.569624595
+ordinary_weekend,,,linear_holiday,62,372,325,12622.1716197571,15698.1475168591
+ordinary_weekend,,,linear_rain,62,372,325,12032.2125412936,15090.6007066149
+ordinary_weekend,,,linear_weekday_rain,62,372,325,10865.6618278955,13459.0221024501
+hk_holiday,,,linear_history,15,90,57,30311.4335484911,37826.5137237485
+hk_holiday,,,linear_holiday,15,90,57,24117.1706683071,29215.3608200476
+hk_holiday,,,linear_rain,15,90,57,23716.1094899875,28910.6448837662
+hk_holiday,,,linear_weekday_rain,15,90,57,22002.0909559771,27365.7312647124
+mainland_holiday,,,linear_history,28,168,97,20272.8126830024,24948.5962278915
+mainland_holiday,,,linear_holiday,28,168,97,17889.0928690752,21480.1811639411
+mainland_holiday,,,linear_rain,28,168,97,17612.3749634174,21319.7206939371
+mainland_holiday,,,linear_weekday_rain,28,168,97,15854.7377971083,19760.6348403081
+both_holidays,,,linear_history,9,54,36,27780.0097942827,32977.293787179
+both_holidays,,,linear_holiday,9,54,36,20304.0873735515,23948.6841755256
+both_holidays,,,linear_rain,9,54,36,19700.4028387705,23541.79904782
+both_holidays,,,linear_weekday_rain,9,54,36,16912.3941089492,20821.6762546888
+mainland_makeup_workday,,,linear_history,6,36,22,12486.4115823258,15325.8295609487
+mainland_makeup_workday,,,linear_holiday,6,36,22,13848.175468881,17249.2682389358
+mainland_makeup_workday,,,linear_rain,6,36,22,13726.6743919101,17074.447262049
+mainland_makeup_workday,,,linear_weekday_rain,6,36,22,12689.3047729079,15269.8198221305
+psr_medium_high_or_high,,,linear_history,28,165,45,7058.93348829078,9318.25832783963
+psr_medium_high_or_high,,,linear_holiday,28,165,45,7659.54882703919,10225.4263300993
+psr_medium_high_or_high,,,linear_rain,28,165,45,8346.20400603032,10210.265855218
+psr_medium_high_or_high,,,linear_weekday_rain,28,165,45,7180.88259367576,8919.68664992433
+either_holiday,,,linear_history,34,204,118,22714.4167706732,29257.110077244
+either_holiday,,,linear_holiday,34,204,118,19997.5109999044,24590.9796191686
+either_holiday,,,linear_rain,34,204,118,19752.4857581343,24420.5120058497
+either_holiday,,,linear_weekday_rain,34,204,118,18286.8375199455,23177.6287908552

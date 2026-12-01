@@ -1,4 +1,4 @@
-"""Shared labels, validation metrics and PNG publishing for the regression figures."""
+"""Shared plot styling, regression metrics and PNG publishing."""
 
 import sys
 from pathlib import Path
@@ -15,6 +15,9 @@ from matplotlib import pyplot as plt
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "回归建模"))
 
 from 回归公共模块 import COMPARISON_DIR, FIGURE_DIR, publish_artifact
+
+
+REGRESSION_FIGURE_DIR = FIGURE_DIR / "回归模型"
 
 
 class ModelStyle(NamedTuple):
@@ -69,13 +72,13 @@ def read_mae(scopes):
     return rows
 
 
-def save_png(figure, filename):
+def save_png(figure, filename, *, output_dir=REGRESSION_FIGURE_DIR):
     try:
-        FIGURE_DIR.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=FIGURE_DIR) as staging:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=output_dir) as staging:
             path = Path(staging) / filename
             figure.savefig(path, dpi=300)
-            publish_artifact(path, FIGURE_DIR)
+            publish_artifact(path, output_dir)
     finally:
         plt.close(figure)
-    print(f"已保存 {FIGURE_DIR / filename}")
+    print(f"已保存 {output_dir / filename}")
