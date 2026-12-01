@@ -26,6 +26,7 @@ HOLIDAY_FLAGS = ["hk_holiday", "mainland_holiday", "mainland_makeup_workday"]
 CALENDAR_FLAGS = [*HOLIDAY_FLAGS, "is_weekend"]
 HISTORY_FIELDS = ["lag_2", "lag_7", "mean_d2_d8"]
 HIGH_PSR = ("Medium High", "High")
+HIGH_TRAFFIC_PERCENTILE = 80
 PREDICTION_FIELDS = {
     "linear": "pred_linear",
     "linear_rain": "pred_linear_rain",
@@ -173,8 +174,8 @@ def score_predictions(
     training, validation, predictions, *, prediction_fields=PREDICTION_FIELDS,
     include_holiday_union=False,
 ):
-    q90 = group_percentile(training, validation, 0.9)
-    actual_high = validation["passengers"].to_numpy() >= q90
+    cutoff = group_percentile(training, validation, HIGH_TRAFFIC_PERCENTILE / 100)
+    actual_high = validation["passengers"].to_numpy() >= np.ceil(cutoff)
     weekend = validation["is_weekend"].eq(1)
     ordinary = ordinary_day_mask(validation)
     hk_holiday = validation["hk_holiday"].eq(1)

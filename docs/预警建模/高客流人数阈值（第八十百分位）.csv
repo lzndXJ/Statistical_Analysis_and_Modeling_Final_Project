@@ -1,0 +1,7 @@
+control_point,direction,training_q80,min_high_passengers,training_rows,training_high,validation_rows,validation_high
+Lo Wu,arrival,105348.0,105348,606,122,271,79
+Lo Wu,departure,104625.8,104626,608,122,270,96
+Lok Ma Chau Spur Line,arrival,93447.8,93448,605,121,270,81
+Lok Ma Chau Spur Line,departure,90851.4,90852,607,122,270,91
+Shenzhen Bay,arrival,65088.2,65089,607,122,271,114
+Shenzhen Bay,departure,62683.8,62684,608,122,271,135
