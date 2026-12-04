@@ -3,6 +3,7 @@ data/passenger_daily.csv text eol=lf
 data/passenger_audit.json text eol=lf
 data/passenger_release_evidence.json text eol=lf
 data/raw/passenger_source.json text eol=lf
+data/holidays.csv text eol=lf
 data/traffic_calendar.csv text eol=lf
 data/traffic_calendar_audit.json text eol=lf
 data/weather_daily.csv text eol=lf
@@ -13,4 +14,6 @@ docs/探索分析/图表/*.json text eol=lf
 docs/探索分析/天气关联/*.csv text eol=lf
 code/回归建模/*.py text eol=lf
 docs/回归建模/**/*.csv text eol=lf
+docs/最终评估/**/*.csv text eol=lf
+docs/最终评估/**/*.json text eol=lf
 *.gz binary

@@ -4,11 +4,11 @@
   "input_versions": {
     "hash_convention": "SHA-256 of parsed CSV, sorted by key, UTF-8 without BOM, LF",
     "passenger_daily.csv": "efbe121fefbb7d2f985d3543cc1ea2a353a83b3194ec29b667c152e8c53a8cab",
-    "holidays.csv": "cbed92097de41644ce7839aa0795d334e0458efcf259690a8a62ab78347bd027",
+    "holidays.csv": "1443de2aee7e870962a8c140d91085684366b20a87740389f9b24a5e853509e1",
     "weather_daily.csv": "e23d06cd5a8c49152894c82cc7a01ea3db7555b7960a8f31b3111ebae843d5d9"
   },
   "passenger_rows_before": 6210,
-  "calendar_rows": 1035,
+  "calendar_rows": 1036,
   "expected_days": 1035,
   "expected_rows": 6210,
   "rows_after": 6182,
@@ -16,7 +16,9 @@
   "duplicate_passenger_keys": [],
   "duplicate_calendar_dates": [],
   "unmatched_passenger_dates": [],
-  "unused_calendar_dates": [],
+  "unused_calendar_dates": [
+    "2026-11-01"
+  ],
   "missing_passenger_keys": [],
   "passenger_fields_unchanged": true,
   "calendar_fields_match_source": true,
@@ -72,7 +74,7 @@
       "joined_rows": 114
     },
     "is_weekend": {
-      "calendar_days": 295,
+      "calendar_days": 296,
       "joined_rows": 1764
     }
   },

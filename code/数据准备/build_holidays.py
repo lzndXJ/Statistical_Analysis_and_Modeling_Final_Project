@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 START = date(2024, 1, 1)
-END = date(2026, 10, 31)
+END = date(2026, 11, 1)
 OUTPUT = Path(__file__).resolve().parents[2] / "data" / "holidays.csv"
 
 HK_SOURCES = {
