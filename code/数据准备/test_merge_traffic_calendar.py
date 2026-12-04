@@ -40,12 +40,12 @@ def weather_fixture():
     ]
 
 
-def build(passengers, calendar, weather=None):
+def build(passengers, calendar, weather=None, **options):
     if weather is None:
         weather = weather_fixture()
     return merger.merge(merger.csv_bytes(passengers, merger.PASSENGER_FIELDS),
                         merger.csv_bytes(calendar, merger.CALENDAR_FIELDS),
-                        merger.csv_bytes(weather, merger.WEATHER_FIELDS), FIRST, LAST)
+                        merger.csv_bytes(weather, merger.WEATHER_FIELDS), FIRST, LAST, **options)
 
 
 class MergeTests(unittest.TestCase):
@@ -119,6 +119,14 @@ class MergeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Calendar coverage"):
             build(p, c)
 
+    def test_allowed_next_calendar_day_is_audited_without_adding_traffic(self):
+        passengers, calendar = fixture()
+        original, _ = build(passengers, calendar)
+        next_day = dict(calendar[0], date="2024-09-30", is_weekend="0")
+        extended, audit = build(passengers, [*calendar, next_day], allow_next_calendar_day=True)
+        self.assertEqual(extended, original)
+        self.assertEqual(json.loads(audit)["unused_calendar_dates"], [next_day["date"]])
+
     def test_invalid_flags_and_conflicting_calendar(self):
         for changes, error in [({"hk_holiday": ""}, "Invalid calendar flag"),
                                ({"is_weekend": "0"}, "Weekend flag mismatch"),
@@ -176,7 +184,8 @@ class MergeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             expected = merger.merge(merger.PASSENGER.read_bytes(), merger.CALENDAR.read_bytes(),
-                                    merger.WEATHER.read_bytes(), screened=True)
+                                    merger.WEATHER.read_bytes(), screened=True,
+                                    allow_next_calendar_day=True)
             paths = {"OUTPUT": root / "result.csv", "AUDIT": root / "audit.json"}
             paths["OUTPUT"].write_bytes(expected[0])
             paths["AUDIT"].write_bytes(expected[1])

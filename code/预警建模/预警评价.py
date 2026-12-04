@@ -36,10 +36,14 @@ class Threshold:
 
 
 @dataclass(frozen=True)
-class ValidationRun:
+class AlertScores:
     percentile: int
     scheme: str
     probabilities: np.ndarray
+
+
+@dataclass(frozen=True)
+class ValidationRun(AlertScores):
     parameters: dict
     candidates: tuple
     threshold: Threshold

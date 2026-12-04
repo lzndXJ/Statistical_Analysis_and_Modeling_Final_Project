@@ -147,7 +147,8 @@ def screen_low_traffic(joined, weather_lookup):
     return kept, excluded
 
 
-def merge(passenger_payload, calendar_payload, weather_payload, start=START, end=END, *, screened=False):
+def merge(passenger_payload, calendar_payload, weather_payload, start=START, end=END, *,
+          screened=False, allow_next_calendar_day=False):
     if start > end:
         raise ValueError("start must not exceed end")
     passengers = read_csv(passenger_payload, PASSENGER_FIELDS, "passenger_daily.csv")
@@ -173,9 +174,14 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
     if set(keys) != expected_keys:
         raise ValueError(f"Passenger coverage: missing={sorted(expected_keys - set(keys))}; "
                          f"unexpected={sorted(set(keys) - expected_keys)}")
-    if set(dates) != expected_dates:
-        raise ValueError(f"Calendar coverage: missing={sorted(expected_dates - set(dates))}; "
-                         f"unexpected={sorted(set(dates) - expected_dates)}")
+    unused_calendar_dates = by_date.keys() - expected_dates
+    unexpected_dates = unused_calendar_dates.copy()
+    if allow_next_calendar_day:
+        unexpected_dates.discard((end + timedelta(days=1)).isoformat())
+    missing_dates = expected_dates - by_date.keys()
+    if missing_dates or unexpected_dates:
+        raise ValueError(f"Calendar coverage: missing={sorted(missing_dates)}; "
+                         f"unexpected={sorted(unexpected_dates)}")
     weather = read_csv(weather_payload, WEATHER_FIELDS, WEATHER.name)
     weather_lookup = weather_by_date(weather, expected_dates, check_cutoff_signal=not screened)
 
@@ -239,7 +245,7 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
         "expected_days": len(expected_dates), "expected_rows": len(expected_keys),
         "rows_after": len(joined), "unique_keys_after": len(joined),
         "duplicate_passenger_keys": [], "duplicate_calendar_dates": [],
-        "unmatched_passenger_dates": unmatched, "unused_calendar_dates": [],
+        "unmatched_passenger_dates": unmatched, "unused_calendar_dates": sorted(unused_calendar_dates),
         "missing_passenger_keys": [], "passenger_fields_unchanged": True,
         "calendar_fields_match_source": True, "output_columns": output_fields,
         "weather": {
@@ -281,7 +287,8 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
 
 def read_full_traffic():
     """Rebuild the complete Issue #10 input in memory for historical analyses."""
-    output, _ = merge(PASSENGER.read_bytes(), CALENDAR.read_bytes(), WEATHER.read_bytes())
+    output, _ = merge(PASSENGER.read_bytes(), CALENDAR.read_bytes(), WEATHER.read_bytes(),
+                      allow_next_calendar_day=True)
     return output
 
 
@@ -290,7 +297,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="Verify without writing any file")
     args = parser.parse_args()
     try:
-        output, audit = merge(PASSENGER.read_bytes(), CALENDAR.read_bytes(), WEATHER.read_bytes(), screened=True)
+        output, audit = merge(PASSENGER.read_bytes(), CALENDAR.read_bytes(), WEATHER.read_bytes(),
+                              screened=True, allow_next_calendar_day=True)
         artifacts = {OUTPUT: output, AUDIT: audit}
         if args.check:
             for path, expected in artifacts.items():

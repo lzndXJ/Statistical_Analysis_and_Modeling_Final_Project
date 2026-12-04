@@ -32,7 +32,7 @@
 
 ## 假期与调休
 
-[`holidays.csv`](holidays.csv) 为 UTF-8 CSV，按 `date` 升序排列，覆盖 2024-01-01 至 2026-10-31（含首尾），每个日期一行。客流表可按 `date` 多对一连接，同一日期的各口岸和方向共用这些标记。
+[`holidays.csv`](holidays.csv) 为 UTF-8 CSV，按 `date` 升序排列，覆盖 2024-01-01 至 2026-11-01（含首尾），每个日期一行。客流表可按 `date` 多对一连接，同一日期的各口岸和方向共用这些标记。2026-11-01 按项目口径标记为普通周日，供定版预警判断 2026-10-31 的假期前后特征。
 
 - 香港公众假期及补假。 [2024 年公告](https://www.info.gov.hk/gia/general/202305/25/P2023052500209.htm) · [2025 年公告](https://www.info.gov.hk/gia/general/202405/03/P2024043000414.htm) · [2026 年公告](https://www.info.gov.hk/gia/general/202505/16/P2025051300354.htm)
 - 内地放假与调休补班。 [2024 年国务院办公厅通知](https://app.www.gov.cn/govdata/gov/202310/25/508678/article.html) · [2025 年国务院公报，第 23 页](https://www.gov.cn/gongbao/2024/issue_11726/material/gwygb202433.pdf#page=23) · [2026 年国务院公报，第 17–18 页](https://www.gov.cn/gongbao/2025/issue_12406/material/gwygb202532.pdf#page=17)

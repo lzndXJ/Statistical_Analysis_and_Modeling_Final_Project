@@ -18,6 +18,8 @@ from merge_traffic_calendar import PSR_LEVELS
 
 TRAIN_END = pd.Timestamp("2025-08-31")
 VALIDATION_END = pd.Timestamp("2026-05-31")
+TEST_START = pd.Timestamp("2026-06-01")
+TEST_END = pd.Timestamp("2026-10-31")
 GROUP_FIELDS = ["control_point", "direction"]
 KEY = ["date", *GROUP_FIELDS]
 DIRECTION_LEVELS = tuple(DIRECTIONS.values())
@@ -33,8 +35,6 @@ PREDICTION_FIELDS = {
 }
 OUTPUT_DIR = ROOT / "docs" / "回归建模"
 COMPARISON_DIR = OUTPUT_DIR / "四方案对照"
-WEEKDAY_TRIAL_DIR = OUTPUT_DIR / "星期交互试验"
-WEEKEND_LAG_TRIAL_DIR = OUTPUT_DIR / "周末客流权重试验"
 FIGURE_DIR = ROOT / "docs" / "figures"
 
 
@@ -59,8 +59,8 @@ def read_counts(path, fields=(), *, count_field="passengers", end_date=VALIDATIO
     return data
 
 
-def read_analysis_table():
-    traffic = read_counts(TRAFFIC_PATH, [*CALENDAR_FLAGS, "forecast_psr"])
+def read_analysis_table(*, end_date=VALIDATION_END):
+    traffic = read_counts(TRAFFIC_PATH, [*CALENDAR_FLAGS, "forecast_psr"], end_date=end_date)
     if not traffic[CALENDAR_FLAGS].isin([0, 1]).to_numpy().all():
         raise ValueError("Calendar flags must be 0 or 1.")
     forecast = traffic["forecast_psr"].dropna()
@@ -69,9 +69,9 @@ def read_analysis_table():
     return traffic.sort_values(KEY, ignore_index=True)
 
 
-def prepare_data():
-    traffic = read_analysis_table()
-    history = read_counts(HISTORY_PATH).set_index(KEY)["passengers"]
+def prepare_data(*, end_date=VALIDATION_END):
+    traffic = read_analysis_table(end_date=end_date)
+    history = read_counts(HISTORY_PATH, end_date=end_date).set_index(KEY)["passengers"]
     actual = history.reindex(pd.MultiIndex.from_frame(traffic[KEY])).to_numpy()
     if not np.array_equal(actual, traffic["passengers"].to_numpy()):
         raise ValueError("Analysis-table passenger counts differ from the cleaned source.")
@@ -262,6 +262,23 @@ def prepare_train_validation():
     if validation.empty:
         raise ValueError("The analysis table has no retained validation records.")
     return training, validation
+
+
+def prepare_train_test():
+    """Load the original training rows and the fixed, complete Issue #14 test panel."""
+    traffic = prepare_data(end_date=TEST_END)
+    training = traffic.loc[traffic["date"].le(TRAIN_END)]
+    test = traffic.loc[traffic["date"].between(TEST_START, TEST_END)]
+    expected = pd.MultiIndex.from_tuples(
+        [(day, *group) for day in pd.date_range(TEST_START, TEST_END) for group in GROUPS],
+        names=KEY,
+    )
+    observed = pd.MultiIndex.from_frame(test[KEY])
+    if len(observed) != len(expected) or not expected.difference(observed).empty:
+        raise ValueError("Test coverage must include all six port directions on every target date.")
+    if test[HISTORY_FIELDS].isna().to_numpy().any():
+        raise ValueError("Test rows require the complete D-8 through D-2 passenger history.")
+    return training, test
 
 
 def run_single_model(predict, model, description, *, prediction_field=None):

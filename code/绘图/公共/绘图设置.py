@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "回归建模"))
 from 回归公共模块 import COMPARISON_DIR, FIGURE_DIR, publish_artifact
 
 
-REGRESSION_FIGURE_DIR = FIGURE_DIR / "回归模型"
+REGRESSION_FIGURE_DIR = FIGURE_DIR / "回归模型" / "验证期"
 
 
 class ModelStyle(NamedTuple):
@@ -58,8 +58,8 @@ def set_style():
     })
 
 
-def read_mae(scopes):
-    metrics = pd.read_csv(COMPARISON_DIR / "validation_metrics.csv")
+def read_mae(scopes, *, metrics_path=COMPARISON_DIR / "validation_metrics.csv"):
+    metrics = pd.read_csv(metrics_path)
     selected = metrics.loc[metrics["scope"].isin(scopes)]
     indexed = selected.set_index(["scope", "model"], verify_integrity=True)
     keys = pd.MultiIndex.from_product([scopes, MODEL_STYLES], names=indexed.index.names)
