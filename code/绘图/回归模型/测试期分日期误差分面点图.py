@@ -1,4 +1,4 @@
-"""比较四档回归在固定测试期不同日期场景的 MAE。"""
+"""比较四个回归方案在测试期不同日期类别的 MAE。"""
 
 import argparse
 import sys
@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=OUTPUT, help="PNG 输出目录")
     args = parser.parse_args()
     metrics = read_mae(DATE_GROUPS, metrics_path=args.metrics)
-    figure = build_figure(metrics, title="固定测试期不同日期的预测误差")
+    figure = build_figure(metrics, title="测试期不同日期的预测误差")
     save_png(figure, FILENAME, output_dir=args.output_dir)
 
 
