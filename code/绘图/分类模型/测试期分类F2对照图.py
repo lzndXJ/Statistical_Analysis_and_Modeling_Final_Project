@@ -1,4 +1,4 @@
-"""绘制四个预警方案在固定测试期的 F₂、误报和漏报。"""
+"""绘制四个预警方案在测试期的 F₂、误报和漏报。"""
 
 import sys
 from pathlib import Path
@@ -27,7 +27,7 @@ def build_figure(metrics):
     set_style()
     figure, (score_ax, error_ax) = plt.subplots(1, 2, figsize=(12.2, 4.9), sharey=True)
     figure.subplots_adjust(left=0.205, right=0.96, bottom=0.21, top=0.73, wspace=0.25)
-    figure.suptitle("四种高客流预警方案的固定测试期表现", x=0.05, y=0.96,
+    figure.suptitle("四种高客流预警方案的测试期表现", x=0.05, y=0.96,
                     ha="left", fontsize=18, weight="bold")
     total, positives = int(rows["n_rows"].iloc[0]), int(rows["n_actual_high"].iloc[0])
     figure.text(0.05, 0.865, f"{TEST_START:%Y-%m-%d} 至 {TEST_END:%Y-%m-%d} · "
