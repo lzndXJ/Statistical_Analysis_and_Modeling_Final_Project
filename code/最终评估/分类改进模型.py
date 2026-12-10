@@ -80,16 +80,17 @@ def masked_average(values, weights, fallback):
     return np.divide(numerator, totals, out=np.asarray(fallback, dtype=float).copy(), where=totals > 0)
 
 
-def prepare_panel(rows):
+def prepare_panel(rows, *, history=None, calendar=None):
     group = pd.MultiIndex.from_frame(rows[GROUP_FIELDS]).map(GROUP_CODES).to_numpy(dtype=int)
     weekday = rows["weekday"].to_numpy(dtype=int) - 1
     holiday = rows[HOLIDAY_FLAGS].to_numpy(dtype=int)
     kind = day_type(holiday, rows["is_weekend"].eq(1))
     rain = rows["rain_high"].to_numpy(dtype=float)
-    timing = add_holiday_timing(rows, holiday_calendar())[list(HOLIDAY_COLUMNS)].to_numpy(dtype=int)
+    calendar = holiday_calendar() if calendar is None else calendar
+    timing = add_holiday_timing(rows, calendar)[list(HOLIDAY_COLUMNS)].to_numpy(dtype=int)
     return {
         "group": group, "weekday": weekday, "kind": kind, "holiday": holiday,
-        "timing": timing, "rain": rain, "history": history_features(rows),
+        "timing": timing, "rain": rain, "history": history_features(rows) if history is None else history,
     }
 
 

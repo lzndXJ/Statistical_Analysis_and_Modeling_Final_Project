@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>香港口岸客流预测与预警</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="/" aria-label="回到客流预测首页">香港口岸客流</a>
+      <nav class="nav" aria-label="页面导航">
+        <button type="button" data-view="predict" aria-current="page">预测与预警</button>
+        <button type="button" data-task="regression">回归模型</button>
+        <button type="button" data-task="classification">分类模型</button>
+        <button type="button" data-view="sources">数据说明</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section id="daily-heading" class="page-heading daily-heading" aria-labelledby="daily-heading-title">
+      <div>
+        <h1 id="daily-heading-title">回归模型 · 次日客流预测</h1>
+        <p>罗湖、落马洲支线、深圳湾</p>
+        <div class="sample-period"><span>测试期 <span id="coverage">2026-06-01 — 2026-10-31</span></span>
+          <span><span id="day-count">153 天</span>，<span id="row-count">918 条记录</span></span></div>
+      </div>
+      <figure class="overview">
+        <figcaption><span>测试期每日实测客流合计</span><time id="overview-date"></time></figcaption>
+        <canvas id="overview-chart" role="img" aria-label="固定测试期六个方向每日实测客流合计趋势"></canvas>
+        <div class="plot-range" aria-hidden="true"><span>06/01</span><span>10/31</span></div>
+      </figure>
+    </section>
+    <section id="model-summary" class="model-summary" hidden aria-label="定版模型总体表现">
+      <div><span>定版模型 · 测试期总体</span><strong id="selected-model"></strong></div>
+      <div id="overall-metrics" class="overall-metrics"></div>
+      <p id="model-rationale"></p>
+    </section>
+    <nav id="task-navigation" class="task-navigation" aria-label="模型结果" hidden>
+      <button type="button" data-view="models">四方案对照</button>
+      <button type="button" data-view="daily">历史回放</button>
+    </nav>
+
+    <p id="load-state" class="status-panel" role="status">正在读取回测结果…</p>
+    <noscript><p class="status-panel">请启用 JavaScript 后刷新页面。</p></noscript>
+
+    <div id="predict" class="view" hidden>
+      <div class="page-heading">
+        <h1>次日客流预测与高客流预警</h1>
+        <p id="prediction-intro">选择测试期目标日，回放前一日的定版预测，确定需要优先核查人手和现场引导安排的方向。</p>
+      </div>
+      <div class="replay-toolbar">
+        <div class="segments" role="group" aria-label="预测方式">
+          <button type="button" data-prediction-mode="replay" aria-pressed="true">固定测试期回放</button>
+          <button type="button" data-prediction-mode="inference" aria-pressed="false">情景预测</button>
+        </div>
+        <span id="replay-coverage"></span>
+      </div>
+      <form id="predict-form" class="prediction-form">
+        <div class="prediction-heading">
+          <div class="date-field">
+            <label for="predict-date">目标日期</label>
+            <div class="date-stepper">
+              <button type="button" id="replay-prev" class="arrow" aria-label="前一天">‹</button>
+              <input type="date" id="predict-date" min="2026-06-01" required>
+              <button type="button" id="replay-next" class="arrow" aria-label="后一天">›</button>
+            </div>
+          </div>
+          <div class="prediction-time"><span id="predict-time-label">模拟预测时点（香港时间）</span><strong id="predict-cutoff">—</strong></div>
+          <div id="replay-context" class="date-context"><b id="replay-calendar"></b><span id="replay-rain"></span></div>
+          <div id="replay-cases" class="case-buttons">
+            <button type="button" id="replay-example">10 月 4 日演示</button>
+            <button type="button" id="replay-no-alert">无预警日期</button>
+          </div>
+          <button type="button" id="reload-inputs" class="outline-button" hidden>重新读取归档数据</button>
+        </div>
+        <p id="replay-date-error" class="input-error" role="alert" hidden></p>
+
+        <fieldset id="predict-fields" disabled hidden>
+          <legend>预测输入</legend>
+          <div class="prediction-inputs">
+            <label>香港公众假期<select data-flag="hk_holiday" required></select></label>
+            <label>内地假期<select data-flag="mainland_holiday" required></select></label>
+            <label>内地补班<select data-flag="mainland_makeup_workday" required></select></label>
+            <label>目标日前一天放假<select data-flag="previousHoliday" required></select></label>
+            <label>目标日后一天放假<select data-flag="nextHoliday" required></select></label>
+            <label>显著降雨预报<select id="predict-rain">
+              <option value="">无预报</option><option value="Low">低</option>
+              <option value="Medium Low">中低</option><option value="Medium">中等</option>
+              <option value="Medium High">中高</option><option value="High">高</option>
+            </select></label>
+          </div>
+          <p class="panel-foot">星期和周末由目标日期计算。相邻日放假指香港或内地至少一地放假。无降雨预报时使用定版模型的无降雨分支。</p>
+          <details id="history-details" class="history-details">
+            <summary>历史客流（D−2 至 D−8）<span id="history-progress"></span></summary>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="历史客流输入">
+              <table class="history-table"><thead id="history-header"></thead><tbody id="history-rows"></tbody></table>
+            </div>
+            <p class="panel-foot">输入实际人次。系统会计算 D−2、D−7 和七日平均客流；可修改归档值进行情景预测。</p>
+          </details>
+          <div class="prediction-actions">
+            <button type="submit" class="primary-button" id="run-prediction">运行预测与预警</button>
+            <p id="predict-status" role="status"></p>
+          </div>
+          <p id="predict-error" class="input-error" role="alert" hidden></p>
+        </fieldset>
+      </form>
+      <section id="prediction-result" class="prediction-result" hidden aria-labelledby="prediction-title">
+        <div class="panel-heading forecast-heading">
+          <div><h2 id="prediction-title">次日预测结果</h2><p id="prediction-period"></p></div>
+          <button type="button" id="check-actual" class="outline-button" aria-controls="actual-verification" aria-expanded="false" hidden>事后核对实测客流</button>
+        </div>
+        <div class="prediction-kpis">
+          <div><span>预计总客流</span><strong id="forecast-total"></strong><small>人次</small></div>
+          <div><span>高客流预警</span><strong id="forecast-alerts"></strong><small> / 6 个方向</small><div id="forecast-alert-scale" class="alert-scale" aria-hidden="true"></div></div>
+          <div><span>优先关注方向</span><p id="forecast-priorities"></p></div>
+        </div>
+        <div class="forecast-legend" aria-label="图例">
+          <span><i class="legend-sample volume"></i>预计客流</span>
+          <span><i class="legend-sample threshold"></i>P80 人数线</span>
+          <span><i class="legend-sample warning"></i>达到概率门槛</span>
+          <span><i class="legend-sample normal"></i>未达到概率门槛</span>
+          <span class="probability-guide">概率门槛 <b id="forecast-threshold-legend"></b>（竖线）</span>
+        </div>
+        <div class="table-scroll forecast-comparison" role="region" aria-label="六个方向的预计客流与预警概率对比">
+          <table class="forecast-table forecast-visual">
+            <colgroup><col class="forecast-direction-col"><col class="forecast-volume-col"><col class="forecast-risk-col"><col class="forecast-status-col"></colgroup>
+            <thead>
+              <tr>
+                <th scope="col">口岸 / 方向</th>
+                <th scope="col"><div class="chart-header"><span>回归预测 · 客流人次</span><span id="volume-axis" class="chart-axis" aria-hidden="true"></span></div></th>
+                <th scope="col"><div class="chart-header"><span>分类预测 · 高客流概率</span><span class="chart-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></span></div></th>
+                <th scope="col">预警状态</th>
+              </tr>
+            </thead><tbody id="forecast-rows"></tbody>
+          </table>
+        </div>
+
+        <p class="panel-foot" id="forecast-models"></p>
+        <section id="actual-verification" hidden>
+          <div class="panel-heading verification-heading"><h2>事后核对</h2><button type="button" id="close-actual" class="outline-button">返回预测结果</button></div>
+          <p class="panel-foot" id="verification-note"></p>
+          <div id="verification-summary" class="verification-summary"></div>
+          <div class="forecast-legend verification-legend" aria-label="核对图例">
+            <span><i class="legend-sample volume"></i>预计客流</span>
+            <span><i class="legend-sample observed"></i>实测客流</span>
+            <span><i class="legend-sample threshold"></i>P80 人数线</span>
+          </div>
+          <div class="table-scroll" role="region" aria-label="事后预计与实测客流核对">
+            <table class="forecast-table verification-visual">
+              <colgroup><col class="verify-direction-col"><col class="verify-volume-col"><col class="verify-error-col"><col class="verify-prediction-col"><col class="verify-actual-col"><col class="verify-outcome-col"></colgroup>
+              <thead><tr><th scope="col">口岸 / 方向</th><th scope="col"><div class="chart-header"><span>预计与实测客流（人次）</span><span id="verify-axis" class="chart-axis" aria-hidden="true"></span></div></th><th scope="col">预测误差</th><th scope="col">预计预警</th><th scope="col">实际高客流</th><th scope="col">预警判定</th></tr></thead>
+              <tbody id="verification-rows"></tbody>
+            </table>
+          </div>
+
+        </section>
+      </section>
+    </div>
+
+    <div id="daily" class="view" hidden>
+      <section class="panel controls" aria-label="选择回测日期">
+        <div class="date-field">
+          <label for="target-date">回测日期</label>
+          <div class="date-stepper">
+            <button type="button" class="arrow" id="prev-day" aria-label="前一天">‹</button>
+            <input type="date" id="target-date" required>
+            <button type="button" class="arrow" id="next-day" aria-label="后一天">›</button>
+          </div>
+        </div>
+        <div class="case-field">
+          <span class="control-label">典型日期</span>
+          <div class="case-buttons" id="case-buttons"></div>
+        </div>
+        <div class="date-context">
+          <b id="calendar-label"></b>
+          <span id="cutoff"></span>
+          <span id="rain"></span>
+        </div>
+        <p id="date-error" class="input-error" role="alert" hidden></p>
+      </section>
+      <div id="day-kpis" class="kpis" aria-live="polite"></div>
+      <div class="daily-analysis">
+      <section class="panel daily-panel" aria-labelledby="daily-title">
+        <div class="panel-heading">
+          <div><h2 id="daily-title">各口岸客流</h2><p id="daily-note">入境、出境以香港为参照。选择一个方向查看趋势。</p></div>
+          <span class="threshold" id="threshold-display">预警门槛 <strong id="daily-threshold"></strong></span>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="六个口岸方向逐日结果">
+          <table class="daily-table">
+            <thead id="daily-header"></thead>
+            <tbody id="daily-rows"></tbody>
+          </table>
+        </div>
+        <p id="case-note" class="case-note" hidden></p>
+      </section>
+
+      <section class="panel trend-panel" aria-labelledby="trend-title">
+        <div class="panel-heading">
+          <div><h2 id="trend-title">客流趋势</h2><p id="trend-period"></p></div>
+          <label class="inline-select"><span class="visually-hidden">口岸方向</span><select id="trend-group"></select></label>
+        </div>
+        <div class="legend" id="trend-legend"></div>
+        <canvas id="trend-chart" role="img" aria-label="所选口岸方向的实测、预计客流与 P80 人数线"></canvas>
+        <div class="trend-explore">
+          <div class="trend-inspector">
+            <div class="trend-control">
+              <label for="trend-date">趋势读数日期</label>
+              <div class="date-stepper">
+                <button type="button" id="trend-prev-day" class="arrow" aria-label="趋势前一天">‹</button>
+                <input type="date" id="trend-date" required>
+                <button type="button" id="trend-next-day" class="arrow" aria-label="趋势后一天">›</button>
+              </div>
+            </div>
+            <p id="trend-date-error" class="input-error" role="alert" hidden></p>
+            <div id="trend-detail" class="trend-detail"></div>
+          </div>
+          <button type="button" id="use-trend-date" class="detail-action">查看该日明细</button>
+        </div>
+      </section>
+      </div>
+    </div>
+
+    <div id="models" class="view" hidden>
+      <section class="panel controls model-controls" aria-label="选择模型对照">
+        <label class="control-label model-scope" for="scope">测试场景 <select id="scope"></select></label>
+        <div class="date-context"><b id="model-sample"></b></div>
+      </section>
+      <section class="panel comparison-panel" aria-labelledby="model-title">
+        <div class="panel-heading">
+          <div><h2 id="model-title">模型对照</h2><p id="metric-note"></p></div>
+        </div>
+        <p id="model-detail" class="model-insight"></p>
+        <div id="scheme-description" class="scheme-description"></div>
+        <div class="comparison-charts"><div><h3 id="metric-chart-title" class="metric-chart-title"></h3><div id="bars" class="bars"></div></div><div id="alert-breakdown" hidden></div></div>
+        <div class="table-scroll" role="region" tabindex="0" aria-label="四方案精确指标表">
+          <table class="metrics-table"><thead id="metric-header"></thead><tbody id="metric-body"></tbody></table>
+        </div>
+        <p class="panel-foot" id="metric-foot"></p>
+      </section>
+      <section class="panel figure-panel" aria-labelledby="figure-title">
+        <div class="panel-heading"><h2 id="figure-title">评估图表</h2></div>
+        <div id="model-figures" class="figure-grid"></div>
+      </section>
+    </div>
+
+    <div id="sources" class="view" hidden>
+      <div class="page-heading"><h1>数据说明</h1></div>
+      <section class="panel source-panel" aria-labelledby="source-title">
+        <div class="panel-heading"><div><h2 id="source-title">数据来源与清洗</h2><p>客流、日历和天气均按目标日对齐。</p></div></div>
+        <div class="data-pipeline" aria-label="数据处理流程">
+          <div><span>清洗客流</span><strong>6,210</strong><small>条 · 1,035 天</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div><span>合并日历及天气，筛除异常</span><strong>6,182</strong><small>条 · 17 个字段</small></div>
+          <span class="pipeline-arrow" aria-hidden="true">→</span>
+          <div><span>固定测试期</span><strong>918</strong><small>条 · 153 天</small></div>
+        </div>
+
+        <div class="sources-grid">
+          <article><h3>逐日客流</h3><p>香港入境事务处。保留指定三口岸和出入境方向，核对日期、主键及分项加总。清洗表保留 6,210 条记录。</p><a href="https://www.immd.gov.hk/opendata/eng/transport/immigration_clearance/statistics_on_daily_passenger_traffic.csv">官方客流 CSV <span aria-hidden="true">↗</span></a></article>
+          <article><h3>公众假期与调休</h3><p>分别标记香港公众假期及补假、内地放假与补班，独立标记周末。按日期与六个口岸方向连接。</p><a href="https://www.info.gov.hk/gia/general/202505/16/P2025051300354.htm">香港 2026 年公告 <span aria-hidden="true">↗</span></a> · <a href="https://www.gov.cn/gongbao/2025/issue_12406/material/gwygb202532.pdf">内地 2026 年公报 <span aria-hidden="true">↗</span></a></article>
+          <article><h3>次日显著降雨预报</h3><p>香港天文台九天预报历史归档。使用预测时点前已发布且已归档的最新次日显著降雨概率。显著降雨指全港普遍日雨量达到 10 毫米或以上。缺档时保留空值。</p><a href="https://data.gov.hk/en-data/dataset/hk-hko-rss-9-day-weather-forecast/resource/655202ef-aef7-4ad6-8c1b-f75878cd3ebe">官方九天预报 <span aria-hidden="true">↗</span></a></article>
+        </div>
+        <p class="case-note">客流与日历合并，形成 6,210 条、16 列记录，经过独立复核。接入降雨预报后，训练与验证期共筛除 28 条同时满足低于训练期常态下界且目标日生效八号或以上信号的记录，得到 6,182 条、17 列建模主表。测试期保留完整 918 条。</p>
+      </section>
+      <section class="panel source-panel" aria-labelledby="exploration-title">
+        <div class="panel-heading"><div><h2 id="exploration-title">客流概况与日期类别</h2><p>与课程报告使用相同的客流探索图。</p></div></div>
+        <div class="exploration-grid">
+          <figure>
+            <h3>六个方向的逐日客流趋势</h3>
+            <a href="/figures/daily-trends" target="_blank" rel="noopener" aria-label="打开六方向客流趋势原图">
+              <img src="/figures/daily-trends" loading="lazy" alt="2024—2026 年六个方向的实际客流散点和28天移动平均值">
+            </a>
+            <figcaption>2024-01-01 至 2026-10-31。散点为实测人次，实线为包含当日在内的过去 28 天移动均值。完整客流表覆盖 1,035 天、6,210 条记录。罗湖两个方向日均客流超过 9 万人次，深圳湾入境客流随时间增长。<a href="/figures/daily-trends" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
+          </figure>
+          <figure>
+            <h3>不同日期类别的客流分布</h3>
+            <a href="/figures/calendar-comparison" target="_blank" rel="noopener" aria-label="打开不同日期类别客流分布原图">
+              <img src="/figures/calendar-comparison" loading="lazy" alt="按普通工作日、普通周末、香港公众假期、内地放假与补班比较六个方向的客流分布">
+            </a>
+            <figcaption>箱中线是中位数，箱体为第 25 至第 75 百分位区间。普通工作日和普通周末排除两地假期与内地补班，两地假期可能重叠。六个方向的香港假期及内地假期客流中位数均高于普通工作日。<a href="/figures/calendar-comparison" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="panel source-panel" aria-labelledby="meaning-title">
+        <div class="panel-heading"><div><h2 id="meaning-title">两类门槛与回测边界</h2></div></div>
+        <div class="sources-grid">
+          <article><h3>P80 人数线</h3><p>按口岸方向用训练期客流计算。实测达到该方向人数线时，记为实际高客流。</p></article>
+          <article><h3>定版概率门槛</h3><p>在验证期锁定为 <strong id="full-threshold"></strong>。估计概率达到完整精度的门槛时发布预警，回测判定再与实际高客流标签对照。</p></article>
+          <article><h3>模拟预测时点</h3><p>目标日前一天香港时间 18:00。历史客流使用 D−2 及更早的记录。客流首发时间及历史修订证据有限，结果用于固定测试期的回顾性评估。</p></article>
+        </div>
+      </section>
+      <section class="panel source-panel" aria-labelledby="feature-title">
+        <div class="panel-heading"><h2 id="feature-title">模型输入与数据划分</h2></div>
+        <div class="sources-grid">
+          <article><h3>回归模型</h3><p>使用 D−2、D−7 的历史客流及 D−8 至 D−2 的七日均值，结合口岸方向、星期几、两地假期及内地补班、次日显著降雨预报。定版加入口岸方向与星期的交互项。</p></article>
+          <article><h3>分类模型</h3><p>由相对 P80 的历史客流、口岸方向、日历和降雨预报等特征估计高客流风险。定版还利用预计客流与 P80 的距离，以及按方向和日期类型估计的历史预测误差分布。</p></article>
+          <article><h3>共同数据划分</h3><p>训练期 2024-01-01 至 2025-08-31，共 3,641 条主表记录，模型使用 3,587 条输入齐全的记录拟合。验证期 2025-09-01 至 2026-05-31，共 1,623 条。测试期 2026-06-01 至 2026-10-31，共 918 条。</p></article>
+        </div>
+      </section>
+      <section class="panel source-panel" aria-labelledby="reference-title">
+        <div class="panel-heading"><h2 id="reference-title">下载与查阅</h2></div>
+        <div class="source-downloads">
+          <a href="/sources/daily.csv" download="测试期逐日结果.csv">下载逐日结果 CSV</a>
+          <a href="/sources/regression.csv" download="回归测试指标.csv">下载回归指标 CSV</a>
+          <a href="/sources/classification.csv" download="四方案分组指标.csv">下载预警指标 CSV</a>
+          <a href="/figures/daily-trends" target="_blank" rel="noopener">六方向客流趋势原图 ↗</a>
+          <a href="/figures/calendar-comparison" target="_blank" rel="noopener">日期类别与客流原图 ↗</a>
+        </div>
+      </section>
+    </div>
+    <footer>统计分析与建模课程项目</footer>
+  </main>
+</body>
+</html>
