@@ -1,0 +1,370 @@
+const $ = (selector) => document.querySelector(selector);
+const integer = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 });
+const percent = new Intl.NumberFormat("zh-CN", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n = (value) => integer.format(value);
+const p = (value) => percent.format(value);
+const flags = ["hk_holiday", "mainland_holiday", "mainland_makeup_workday", "previousHoliday", "nextHoliday"];
+const dayMs = 86400000;
+
+const proportion = (value, scale) => Math.max(0, Math.min(100, value / scale * 100));
+const volumeScale = (values) => Math.max(50000, Math.ceil(Math.max(...values) / 50000) * 50000);
+
+function axis(scale) {
+  return [0, scale / 2, scale].map((value) =>
+    `<span>${value === 0 ? "0" : new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 }).format(value / 10000) + " 万"}</span>`).join("");
+}
+
+function bulletBar(value, threshold, scale, style) {
+  return `<span class="bullet-track" aria-hidden="true">
+    <span class="bullet-fill ${style}" style="width:${proportion(value, scale)}%"></span>
+    <span class="bullet-limit" style="left:${proportion(threshold, scale)}%"></span>
+  </span>`;
+}
+
+async function requestJson(url, options) {
+  const response = await fetch(url, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "请求失败，请稍后重试。");
+  return result;
+}
+
+export function setupPrediction(data, initialDate, initialMode, onSelectionChange) {
+  const date = $("#predict-date");
+  const form = $("#predict-form");
+  const fields = $("#predict-fields");
+  const details = $("#history-details");
+  const status = $("#predict-status");
+  const error = $("#predict-error");
+  const labels = new Map(data.groups.map((group) => [group.key, group.label + group.directionLabel]));
+  let requestVersion = 0;
+  let archive;
+  let result;
+  let usedArchive = false;
+  let mode = "replay";
+  const archiveScale = volumeScale(data.days.flatMap((day) =>
+    day.rows.flatMap((row) => [row.predicted, row.highLine])));
+
+  const firstDate = data.days[0].date;
+  const lastDate = data.days.at(-1).date;
+  const byDate = new Map(data.days.map((day) => [day.date, day]));
+  const example = "2026-10-04";
+  const noAlertDate = data.days.find((day) => day.rows.every((row) => !row.alert))?.date;
+  const rainLabels = {Low: "低", "Medium Low": "中低", Medium: "中等", "Medium High": "中高", High: "高"};
+  let lastReplayDate = byDate.has(initialDate) ? initialDate : example;
+  $("#replay-coverage").textContent = `测试期 ${firstDate} 至 ${lastDate} · ${data.days.length} 天`;
+  $("#replay-no-alert").disabled = !noAlertDate;
+  $("#replay-no-alert").title = noAlertDate || "";
+
+  for (const flag of flags) {
+    const select = form.querySelector(`[data-flag="${flag}"]`);
+    select.innerHTML = '<option value="">请选择</option><option value="0">否</option><option value="1">是</option>';
+  }
+
+  function showError(message) {
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  function hideResult() {
+    result = undefined;
+    $("#prediction-result").hidden = true;
+    $("#actual-verification").hidden = true;
+    $("#check-actual").hidden = true;
+    $("#check-actual").setAttribute("aria-expanded", "false");
+    $("#check-actual").textContent = "事后核对实测客流";
+  }
+
+  function dateError(message = "") {
+    $("#replay-date-error").textContent = message;
+    $("#replay-date-error").hidden = !message;
+  }
+
+  function selectReplay(value) {
+    if (!byDate.has(value)) {
+      date.value = lastReplayDate;
+      dateError(`请选择 ${firstDate} 至 ${lastDate} 的日期。`);
+      return;
+    }
+    lastReplayDate = value;
+    date.value = value;
+    dateError();
+    const day = byDate.get(value);
+    const index = data.days.indexOf(day);
+    $("#replay-prev").disabled = index === 0;
+    $("#replay-next").disabled = index === data.days.length - 1;
+    $("#replay-example").setAttribute("aria-pressed", String(value === example));
+    $("#replay-no-alert").setAttribute("aria-pressed", String(value === noAlertDate));
+    const prior = new Date(Date.parse(value) - dayMs).toISOString().slice(0, 10);
+    $("#predict-cutoff").textContent = prior + " 18:00";
+    $("#replay-calendar").textContent = day.labels.join(" / ");
+    $("#replay-rain").textContent = "次日显著降雨预报：" + (rainLabels[day.rain] ?? "无预报");
+    usedArchive = true;
+    const { regression, classification } = data.comparisons.find((item) => item.key === "overall");
+    renderResult({
+      date: value, cutoff: prior + " 18:00 HKT", threshold: data.threshold,
+      regressionModel: regression.find((item) => item.final).name,
+      classificationModel: classification.find((item) => item.final).name,
+      rows: day.rows.map(({ group, predicted, highLine, probability, alert }) => ({ group, predicted, highLine, probability, alert })),
+    });
+    onSelectionChange();
+  }
+
+  function setMode(next) {
+    mode = next;
+    const replay = mode === "replay";
+    ++requestVersion;
+    date.disabled = false;
+    $("#predict").dataset.mode = mode;
+    $("#predict-fields").hidden = replay;
+    $("#predict-fields").disabled = true;
+    $("#replay-prev").hidden = !replay;
+    $("#replay-next").hidden = !replay;
+    $("#replay-context").hidden = !replay;
+    $("#replay-cases").hidden = !replay;
+    $("#replay-coverage").hidden = !replay;
+    $("#reload-inputs").hidden = replay;
+    $("#predict-time-label").textContent = replay ? "模拟预测时点（香港时间）" : "预测时点（香港时间）";
+    $("#prediction-intro").textContent = replay
+      ? "选择测试期目标日，回放前一日的定版预测，确定需要优先核查人手和现场引导安排的方向。"
+      : "调整历史客流、日历和降雨预报等输入，实际运行两个定版模型，查看六个方向的预测和预警。";
+    for (const button of document.querySelectorAll("[data-prediction-mode]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.predictionMode === mode));
+    }
+    if (replay) {
+      date.max = lastDate;
+      selectReplay(byDate.has(date.value) ? date.value : lastReplayDate);
+    } else {
+      date.removeAttribute("max");
+      dateError();
+      if (!date.validity.valid) date.value = lastReplayDate;
+      loadInputs();
+      onSelectionChange();
+    }
+  }
+
+  function historyCount() {
+    const inputs = [...form.querySelectorAll("[data-history]")];
+    const count = inputs.filter((input) => input.value !== "" && input.validity.valid).length;
+    $("#history-progress").textContent = `${count} / 42 项`;
+    return count;
+  }
+
+  function fillInputs(input) {
+    archive = input;
+    $("#history-header").innerHTML = "<tr><th scope='col'>口岸 / 方向</th>" +
+      input.dates.map((day, index) => `<th scope="col">D−${index + 2}<small>${day.slice(5)}</small></th>`).join("") + "</tr>";
+    $("#history-rows").innerHTML = data.groups.map(({key, label, directionLabel}) => `
+      <tr><th scope="row">${label} <span class="direction">${directionLabel}</span></th>
+      ${input.history[key].map((value, index) => `<td><input type="number" data-history="${key}" data-lag="${index}"
+        aria-label="${label}${directionLabel} ${input.dates[index]} 客流人次" min="0" max="9007199254740991"
+        step="1" inputmode="numeric" placeholder="人次" required value="${value ?? ""}"></td>`).join("")}</tr>`).join("");
+    for (const flag of flags) form.querySelector(`[data-flag="${flag}"]`).value = input.flags[flag] ?? "";
+    $("#predict-rain").value = input.rain ?? "";
+    const count = historyCount();
+    const complete = count === 42 && flags.every((flag) => input.flags[flag] != null);
+    details.open = count !== 42;
+    status.textContent = complete ? "已载入归档输入，可直接运行。" : "请补充空缺的历史客流和假期信息。";
+  }
+
+  async function loadInputs() {
+    const version = ++requestVersion;
+    hideResult();
+    showError("");
+    fields.disabled = true;
+    $("#reload-inputs").disabled = true;
+    const value = date.value;
+    if (!date.validity.valid) {
+      $("#predict-cutoff").textContent = "—";
+      $("#reload-inputs").disabled = false;
+      return;
+    }
+    const prior = new Date(Date.parse(value) - dayMs).toISOString().slice(0, 10);
+    $("#predict-cutoff").textContent = prior + " 18:00";
+    status.textContent = "正在读取目标日的输入…";
+    try {
+      const input = await requestJson(`/api/predict-inputs?date=${encodeURIComponent(value)}`);
+      if (version !== requestVersion) return;
+      fillInputs(input);
+      fields.disabled = false;
+    } catch (err) {
+      if (version !== requestVersion) return;
+      showError(err.message);
+      // The status and error are inside the fieldset, but remain readable while disabled.
+      status.textContent = "可重新读取数据。";
+    } finally {
+      if (version === requestVersion) $("#reload-inputs").disabled = false;
+    }
+  }
+
+  function getPayload() {
+    const history = Object.fromEntries(data.groups.map(({key}) => [key, []]));
+    for (const input of form.querySelectorAll("[data-history]")) {
+      history[input.dataset.history][Number(input.dataset.lag)] = input.valueAsNumber;
+    }
+    return {
+      date: date.value,
+      flags: Object.fromEntries(flags.map((flag) => [flag, Number(form.querySelector(`[data-flag="${flag}"]`).value)])),
+      rain: $("#predict-rain").value || null,
+      history,
+    };
+  }
+
+  function renderResult(output) {
+    result = output;
+    $("#prediction-title").textContent = mode === "replay" ? "次日预测结果" : "模型运行结果";
+    const priorities = output.rows.filter((row) => row.alert).sort((a, b) => b.probability - a.probability);
+    $("#prediction-period").textContent = output.date + " · " + output.cutoff;
+    $("#forecast-total").textContent = n(output.rows.reduce((sum, row) => sum + row.predicted, 0));
+    $("#forecast-alerts").textContent = priorities.length;
+    $("#forecast-priorities").textContent = priorities.length ? priorities.map((row) => labels.get(row.group) + " " + p(row.probability)).join(" · ") : "当日没有方向达到预警门槛";
+    $("#forecast-alert-scale").innerHTML = output.rows.map((row) =>
+      `<i class="${row.alert ? "is-warning" : ""}"></i>`).join("");
+    const scale = volumeScale([archiveScale, ...output.rows.flatMap((row) => [row.predicted, row.highLine])]);
+    $("#volume-axis").innerHTML = axis(scale);
+    $("#forecast-threshold-legend").textContent = p(output.threshold);
+    $("#forecast-rows").innerHTML = output.rows.map((row, index) => `
+      <tr class="${row.alert ? "priority-row" : ""} ${index !== 0 && index % 2 === 0 ? "port-start" : ""}">
+        <th scope="row">${labels.get(row.group)}</th>
+        <td class="volume-cell" data-label="预计客流（人次）">
+          <div class="chart-reading"><strong>${n(row.predicted)}</strong><small title="该方向高客流人数线">人数线 ${n(row.highLine)}</small></div>
+          ${bulletBar(row.predicted, row.highLine, scale, "volume")}
+        </td>
+        <td class="risk-cell" data-label="高客流概率">
+          <div class="chart-reading"><strong class="${row.alert ? "high-risk" : ""}">${p(row.probability)}</strong></div>
+          ${bulletBar(row.probability, output.threshold, 1, row.alert ? "warning" : "normal")}
+        </td>
+        <td class="status-cell" data-label="预警状态"><span class="forecast-status ${row.alert ? "warning-label" : "result-label"}"><i aria-hidden="true"></i>${row.alert ? "发出预警" : "未预警"}</span></td>
+      </tr>`).join("");
+
+    $("#forecast-models").textContent = `回归：${output.regressionModel}　分类：${output.classificationModel}　概率预警门槛：${p(output.threshold)}`;
+    $("#forecast-models").title = String(output.threshold);
+    $("#check-actual").hidden = !data.days.some((day) => day.date === output.date);
+    $("#actual-verification").hidden = true;
+    $("#check-actual").setAttribute("aria-expanded", "false");
+    $("#check-actual").textContent = "事后核对实测客流";
+    $("#prediction-result").hidden = false;
+  }
+
+  async function predict(event) {
+    event.preventDefault();
+    if (mode !== "inference") return;
+    hideResult();
+    showError("");
+    const payload = getPayload();
+    usedArchive = Boolean(archive && archive.date === payload.date &&
+      flags.every((flag) => archive.flags[flag] === payload.flags[flag]) &&
+      archive.rain === payload.rain &&
+      data.groups.every(({key}) => archive.history[key].every((value, index) => value === payload.history[key][index])));
+    const version = ++requestVersion;
+    date.disabled = true;
+    $("#reload-inputs").disabled = true;
+    fields.disabled = true;
+    status.textContent = "正在运行定版回归及分类模型…";
+    try {
+      const output = await requestJson("/api/predict", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
+      });
+      if (version !== requestVersion) return;
+      renderResult(output);
+      status.textContent = "计算完成。";
+    } catch (err) {
+      if (version !== requestVersion) return;
+      showError(err.message);
+      status.textContent = "请检查输入及模型服务后重试。";
+    } finally {
+      if (version === requestVersion) {
+        date.disabled = false;
+        fields.disabled = false;
+        $("#reload-inputs").disabled = false;
+      }
+    }
+  }
+
+  function verify() {
+    if (!result) return;
+    const section = $("#actual-verification");
+    const button = $("#check-actual");
+    if (!section.hidden) {
+      section.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      button.textContent = "事后核对实测客流";
+      button.focus({preventScroll: true});
+      $("#prediction-title").scrollIntoView({block: "start"});
+      return;
+    }
+    const day = byDate.get(result.date);
+    if (!day) return;
+    $("#verification-note").textContent = mode === "replay"
+      ? "目标日实测人次达到该方向 P80 人数线时记为实际高客流。误差为预计减实测。"
+      : usedArchive ? "将本次计算的预计客流和预警与目标日实测核对。误差为预计减实测。"
+        : "本次使用了修改后的预测条件，以下与历史实测的差异仅供情景比较。";
+    const counts = new Map([["命中", 0], ["误报", 0], ["漏报", 0], ["正确未预警", 0]]);
+    const actualByGroup = new Map(day.rows.map((row) => [row.group, row.actual]));
+    const scale = volumeScale([archiveScale, ...result.rows.flatMap((row) => [row.predicted, row.highLine, actualByGroup.get(row.group)])]);
+    $("#verify-axis").innerHTML = axis(scale);
+    $("#verification-rows").innerHTML = result.rows.map((row, index) => {
+      const actual = actualByGroup.get(row.group);
+      const high = actual >= row.highLine;
+      const [label, style] = row.alert ? (high ? ["命中", "hit"] : ["误报", "false-alarm"])
+        : (high ? ["漏报", "miss"] : ["正确未预警", ""]);
+      counts.set(label, counts.get(label) + 1);
+      const error = row.predicted - actual;
+      return `<tr class="${index !== 0 && index % 2 === 0 ? "port-start" : ""}">
+        <th scope="row">${labels.get(row.group)}</th>
+        <td class="verify-volume-cell" data-label="预计与实测客流">
+          <div class="verify-reading"><small>预计</small><strong>${n(row.predicted)}</strong>${bulletBar(row.predicted, row.highLine, scale, "volume")}</div>
+          <div class="verify-reading"><small>实测</small><strong>${n(actual)}</strong>${bulletBar(actual, row.highLine, scale, "observed")}</div>
+          <small class="verify-limit">P80 人数线 ${n(row.highLine)}</small>
+        </td>
+        <td data-label="预测误差"><span class="verify-error">${error > 0 ? "+" : ""}${n(error)}</span></td>
+        <td data-label="预计预警">${row.alert ? "是" : "否"}</td>
+        <td data-label="实际高客流">${high ? "达线" : "未达线"}</td>
+        <td data-label="预警判定"><span class="outcome-label result-label ${style}">${label}</span></td>
+      </tr>`;
+    }).join("");
+    $("#verification-summary").innerHTML = [...counts].map(([label, count], index) =>
+      `<div class="verification-stat ${["hit", "false-alarm", "miss", "correct"][index]}"><span>${label}</span> <strong>${count}</strong> <small>条</small></div>`).join("");
+
+    section.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    button.textContent = "收起实测核对";
+    section.scrollIntoView({block: "start"});
+  }
+
+  form.addEventListener("submit", predict);
+  form.addEventListener("invalid", (event) => {
+    if (event.target.hasAttribute("data-history")) details.open = true;
+  }, true);
+  form.addEventListener("input", (event) => {
+    if (mode !== "inference" || event.target === date) return;
+    hideResult();
+    showError("");
+    historyCount();
+    status.textContent = "输入已修改，可重新计算。";
+  });
+  date.addEventListener("change", () => {
+    if (mode === "replay") selectReplay(date.value);
+    else {
+      loadInputs();
+      onSelectionChange();
+    }
+  });
+  for (const [selector, shift] of [["#replay-prev", -1], ["#replay-next", 1]]) {
+    $(selector).addEventListener("click", () => {
+      const adjacent = data.days[data.days.findIndex((day) => day.date === lastReplayDate) + shift];
+      if (adjacent) selectReplay(adjacent.date);
+    });
+  }
+  $("#replay-example").addEventListener("click", () => selectReplay(example));
+  $("#replay-no-alert").addEventListener("click", () => selectReplay(noAlertDate));
+  for (const button of document.querySelectorAll("[data-prediction-mode]")) {
+    button.addEventListener("click", () => {
+      if (button.dataset.predictionMode !== mode) setMode(button.dataset.predictionMode);
+    });
+  }
+  $("#reload-inputs").addEventListener("click", loadInputs);
+  $("#check-actual").addEventListener("click", verify);
+  $("#close-actual").addEventListener("click", verify);
+  date.value = initialDate;
+  setMode(initialMode === "inference" ? "inference" : "replay");
+}
