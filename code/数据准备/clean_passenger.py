@@ -1,4 +1,4 @@
-"""Build and verify the passenger handoff using Python 3.10+ standard library.
+"""Build and verify the daily passenger table using Python 3.10+ standard library.
 
 Default: rebuild from the committed official snapshot, without network access.
 --check: verify provenance and compare the CSV/audit without writing files.
@@ -8,53 +8,31 @@ Default: rebuild from the committed official snapshot, without network access.
 import argparse
 import csv
 import gzip
-import hashlib
 import io
 import json
 import re
 import sys
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from urllib.request import Request, urlopen
 
-ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data"
+# 支持从仓库根目录直接运行本脚本。
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from 公共模块.文件读写 import DATA, HISTORY_PATH as OUTPUT, ROOT, json_bytes, sha256
+from 公共模块.项目配置 import DIRECTIONS, END, HKT, POINTS, START
+
 RAW = DATA / "raw" / "statistics_on_daily_passenger_traffic.csv.gz"
 SOURCE = DATA / "raw" / "passenger_source.json"
-OUTPUT = DATA / "passenger_daily.csv"
-AUDIT = DATA / "passenger_audit.json"
+AUDIT = DATA / "audit" / "passenger_audit.json"
 URL = ("https://www.immd.gov.hk/opendata/eng/transport/immigration_clearance/"
        "statistics_on_daily_passenger_traffic.csv")
-START, END = date(2024, 1, 1), date(2026, 10, 31)
-POINTS = ("Lo Wu", "Lok Ma Chau Spur Line", "Shenzhen Bay")
-DIRECTIONS = {"Arrival": "arrival", "Departure": "departure"}
 RAW_FIELDS = ["Date", "Control Point", "Arrival / Departure", "Hong Kong Residents",
               "Mainland Visitors", "Other Visitors", "Total"]
 FIELDS = ["date", "control_point", "direction", "hong_kong_residents",
           "mainland_visitors", "other_visitors", "passengers"]
-HKT = timezone(timedelta(hours=8))
-
-
-def sha256(payload):
-    return hashlib.sha256(payload).hexdigest()
-
-
-def json_bytes(value):
-    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-
-
-def publish_artifact(staged, output):
-    # A replacement created in the output directory inherits its permissions.
-    temporary = NamedTemporaryFile(dir=output, prefix=".artifact-", suffix=".tmp", delete=False)
-    replacement = Path(temporary.name)
-    try:
-        with temporary:
-            temporary.write(staged.read_bytes())
-        replacement.replace(output / staged.name)
-    finally:
-        replacement.unlink(missing_ok=True)
 
 
 class DataQualityError(ValueError):
@@ -213,6 +191,7 @@ def main():
                     raise ValueError(f"{path.relative_to(ROOT)} differs from the source build")
         else:
             for path, content in artifacts.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
         print(f"{'Verified' if args.check else 'Built'} {len(rows):,} rows / "
               f"{audit['actual_days']:,} days; CSV {len(output):,} bytes")

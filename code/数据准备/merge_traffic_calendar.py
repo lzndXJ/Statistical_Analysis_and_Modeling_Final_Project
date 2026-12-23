@@ -11,22 +11,31 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from operator import itemgetter
 from pathlib import Path
 from statistics import quantiles
 from tempfile import NamedTemporaryFile
 
-from clean_passenger import DATA, DIRECTIONS, END, FIELDS as PASSENGER_FIELDS
-from clean_passenger import HKT, POINTS, START, json_bytes, sha256
+# 支持从仓库根目录直接运行本脚本。
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from 公共模块.文件读写 import (
+    CALENDAR_PATH as CALENDAR, DATA, HISTORY_PATH as PASSENGER, TRAFFIC_PATH as OUTPUT,
+    WEATHER_PATH as WEATHER, json_bytes, sha256,
+)
+from 公共模块.项目配置 import (
+    CALENDAR_FLAGS, DIRECTIONS, END, FORECAST_CUTOFF, HKT, KEY, POINTS, PSR_LEVELS, START,
+    TRAIN_END, VALIDATION_END,
+)
+from 数据准备.clean_passenger import FIELDS as PASSENGER_FIELDS
 
 CALENDAR_FIELDS = [
-    "date", "hk_holiday", "mainland_holiday", "mainland_makeup_workday",
-    "is_weekend", "hk_holiday_name", "mainland_holiday_name",
+    "date", *CALENDAR_FLAGS, "hk_holiday_name", "mainland_holiday_name",
     "mainland_makeup_workday_for", "hk_source_url", "mainland_source_url",
 ]
 FLAGS = CALENDAR_FIELDS[1:5]
-KEY = PASSENGER_FIELDS[:3]
 BASE_FIELDS = PASSENGER_FIELDS + CALENDAR_FIELDS[1:]
 WEATHER_FEATURES = ["forecast_psr", "tc_signal_at_cutoff"]
 WEATHER_FIELDS = [
@@ -35,18 +44,13 @@ WEATHER_FIELDS = [
     "forecast_min_c", "forecast_max_c", "forecast_psr", "forecast_published_at_hkt",
     "forecast_archived_at_hkt",
 ]
-PSR_LEVELS = ("Low", "Medium Low", "Medium", "Medium High", "High")
 TC_SIGNAL_LEVELS = (0, 1, 3, 8, 9, 10)
 FULL_FIELDS = BASE_FIELDS + WEATHER_FEATURES
 OUTPUT_FIELDS = BASE_FIELDS + ["forecast_psr"]
-TRAIN_END = "2025-08-31"
-SCREENING_END = "2026-05-31"
 STRONG_SIGNAL = 8
-PASSENGER = DATA / "passenger_daily.csv"
-CALENDAR = DATA / "holidays.csv"
-WEATHER = DATA / "weather_daily.csv"
-OUTPUT = DATA / "traffic_calendar.csv"
-AUDIT = DATA / "traffic_calendar_audit.json"
+CUTOFF_TEXT = f"D-1 {FORECAST_CUTOFF:%H:%M}"
+
+AUDIT = DATA / "audit" / "traffic_calendar_audit.json"
 
 
 def read_csv(payload, fields, label, *, legacy_fields=()):
@@ -101,11 +105,11 @@ def weather_by_date(weather, expected_dates, *, check_cutoff_signal=True):
         except ValueError as error:
             raise ValueError(f"Invalid forecast timestamps for {day}") from error
         previous_day = date.fromisoformat(day) - timedelta(days=1)
-        cutoff = datetime.combine(previous_day, time(18), tzinfo=HKT)
+        cutoff = datetime.combine(previous_day, FORECAST_CUTOFF, tzinfo=HKT)
         if (published.utcoffset() != cutoff.utcoffset() or archived.utcoffset() != cutoff.utcoffset()
                 or archived.date() != previous_day or published > cutoff or archived > cutoff
                 or published.replace(second=0, microsecond=0) > archived):
-            raise ValueError(f"Forecast timestamps violate the D-1 18:00 HKT cutoff for {day}")
+            raise ValueError(f"Forecast timestamps violate the {CUTOFF_TEXT} HKT cutoff for {day}")
     return {row["date"]: row for row in weather}
 
 
@@ -120,7 +124,7 @@ def screen_low_traffic(joined, weather_lookup):
     ordinary_counts = defaultdict(list)
     for row in joined:
         day = row["date"]
-        if (day <= TRAIN_END and signals[day] < STRONG_SIGNAL
+        if (day <= TRAIN_END.isoformat() and signals[day] < STRONG_SIGNAL
                 and all(row[flag] == "0" for flag in FLAGS[:3])):
             ordinary_counts[group_key(row)].append(int(row["passengers"]))
 
@@ -132,7 +136,7 @@ def screen_low_traffic(joined, weather_lookup):
     kept, excluded = [], []
     for line, row in enumerate(joined, start=2):
         day = row["date"]
-        if day <= SCREENING_END:
+        if day <= VALIDATION_END.isoformat():
             group = group_key(row)
             if group not in lower_fences:
                 raise ValueError(f"Missing ordinary-day reference for {group}")
@@ -151,8 +155,8 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
           screened=False, allow_next_calendar_day=False):
     if start > end:
         raise ValueError("start must not exceed end")
-    passengers = read_csv(passenger_payload, PASSENGER_FIELDS, "passenger_daily.csv")
-    calendar = read_csv(calendar_payload, CALENDAR_FIELDS, "holidays.csv")
+    passengers = read_csv(passenger_payload, PASSENGER_FIELDS, PASSENGER.name)
+    calendar = read_csv(calendar_payload, CALENDAR_FIELDS, CALENDAR.name)
     keys = [tuple(row[field] for field in KEY) for row in passengers]
     duplicate_keys = [key for key, count in Counter(keys).items() if count > 1]
     if duplicate_keys:
@@ -237,9 +241,9 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
         "start_date": start.isoformat(), "end_date": end.isoformat(),
         "input_versions": {
             "hash_convention": "SHA-256 of parsed CSV, sorted by key, UTF-8 without BOM, LF",
-            "passenger_daily.csv": sha256(csv_bytes(passengers, PASSENGER_FIELDS)),
-            "holidays.csv": sha256(csv_bytes(calendar, CALENDAR_FIELDS)),
-            "weather_daily.csv": sha256(csv_bytes(weather, WEATHER_FIELDS)),
+            PASSENGER.name: sha256(csv_bytes(passengers, PASSENGER_FIELDS)),
+            CALENDAR.name: sha256(csv_bytes(calendar, CALENDAR_FIELDS)),
+            WEATHER.name: sha256(csv_bytes(weather, WEATHER_FIELDS)),
         },
         "passenger_rows_before": len(passengers), "calendar_rows": len(calendar),
         "expected_days": len(expected_dates), "expected_rows": len(expected_keys),
@@ -249,7 +253,7 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
         "missing_passenger_keys": [], "passenger_fields_unchanged": True,
         "calendar_fields_match_source": True, "output_columns": output_fields,
         "weather": {
-            "rows": len(weather), "features_match_source": True, "cutoff_hkt": "D-1 18:00",
+            "rows": len(weather), "features_match_source": True, "cutoff_hkt": CUTOFF_TEXT,
             "forecast_psr": {
                 "available_days": len(output_weather) - len(missing_psr_dates),
                 "missing_dates": missing_psr_dates,
@@ -269,8 +273,8 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
     if screened:
         audit["observed_days_after"] = len(observed_dates)
         audit["screening"] = {
-            "training_end": TRAIN_END,
-            "screening_end": SCREENING_END,
+            "training_end": TRAIN_END.isoformat(),
+            "screening_end": VALIDATION_END.isoformat(),
             "minimum_observed_signal": STRONG_SIGNAL,
             "rows_excluded": len(excluded),
             "dates_without_output_rows": sorted(expected_dates - observed_dates),
@@ -286,7 +290,7 @@ def merge(passenger_payload, calendar_payload, weather_payload, start=START, end
 
 
 def read_full_traffic():
-    """Rebuild the complete Issue #10 input in memory for historical analyses."""
+    """Rebuild the complete daily panel in memory for historical analyses."""
     output, _ = merge(PASSENGER.read_bytes(), CALENDAR.read_bytes(), WEATHER.read_bytes(),
                       allow_next_calendar_day=True)
     return output
@@ -308,7 +312,7 @@ def main():
             staged = {}
             try:
                 for path, content in artifacts.items():
-                    # A sibling file inherits the same access rules as the destination.
+                    path.parent.mkdir(parents=True, exist_ok=True)
                     with NamedTemporaryFile(dir=path.parent, prefix=f".{path.stem}-",
                                             suffix=".tmp", delete=False) as temporary:
                         staged[path] = Path(temporary.name)

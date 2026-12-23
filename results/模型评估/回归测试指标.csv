@@ -1,0 +1,86 @@
+﻿scope,control_point,direction,model,scheme,n_days,n_rows,n_actual_high,mae,rmse
+overall,,,linear_history,历史客流回归,153,918,353,10262.450165840535,14092.527499020873
+overall,,,linear_holiday,节假日回归,153,918,353,10418.308719752556,13921.376041486134
+overall,,,linear_rain,降雨预报回归,153,918,353,11019.747043362966,14429.293051415183
+overall,,,linear_weekday_rain,星期交互降雨回归（修正前）,153,918,353,10139.455334856677,13195.927423930983
+overall,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,918,353,9971.777241678274,12954.216976278536
+port_direction,Lo Wu,arrival,linear_history,历史客流回归,153,153,43,9405.523785836329,14092.735435517447
+port_direction,Lo Wu,arrival,linear_holiday,节假日回归,153,153,43,9345.27979259306,13344.11032126667
+port_direction,Lo Wu,arrival,linear_rain,降雨预报回归,153,153,43,9790.468722173202,13743.630589150349
+port_direction,Lo Wu,arrival,linear_weekday_rain,星期交互降雨回归（修正前）,153,153,43,8796.008730575686,12069.930954680496
+port_direction,Lo Wu,arrival,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,153,43,8796.008730575686,12069.930954680496
+port_direction,Lo Wu,departure,linear_history,历史客流回归,153,153,59,11795.580655834961,16052.751018184315
+port_direction,Lo Wu,departure,linear_holiday,节假日回归,153,153,59,11966.582120487108,16309.0625942749
+port_direction,Lo Wu,departure,linear_rain,降雨预报回归,153,153,59,12333.321396581046,16624.251490481027
+port_direction,Lo Wu,departure,linear_weekday_rain,星期交互降雨回归（修正前）,153,153,59,11014.528180987774,14532.359467279934
+port_direction,Lo Wu,departure,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,153,59,10594.2230510628,13887.401519450075
+port_direction,Lok Ma Chau Spur Line,arrival,linear_history,历史客流回归,153,153,41,8084.3078394035865,11673.231069367954
+port_direction,Lok Ma Chau Spur Line,arrival,linear_holiday,节假日回归,153,153,41,7966.807870783816,10801.505486132965
+port_direction,Lok Ma Chau Spur Line,arrival,linear_rain,降雨预报回归,153,153,41,8489.552417571922,11327.219315766157
+port_direction,Lok Ma Chau Spur Line,arrival,linear_weekday_rain,星期交互降雨回归（修正前）,153,153,41,8062.050718943184,10733.50061456358
+port_direction,Lok Ma Chau Spur Line,arrival,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,153,41,8062.050718943184,10733.50061456358
+port_direction,Lok Ma Chau Spur Line,departure,linear_history,历史客流回归,153,153,47,8854.297708558795,12297.072261279547
+port_direction,Lok Ma Chau Spur Line,departure,linear_holiday,节假日回归,153,153,47,9015.172416551388,12556.156893860229
+port_direction,Lok Ma Chau Spur Line,departure,linear_rain,降雨预报回归,153,153,47,9530.894390808275,12894.800709329005
+port_direction,Lok Ma Chau Spur Line,departure,linear_weekday_rain,星期交互降雨回归（修正前）,153,153,47,8398.027521295338,11263.133510719405
+port_direction,Lok Ma Chau Spur Line,departure,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,153,47,8125.826105459884,10864.27914238189
+port_direction,Shenzhen Bay,arrival,linear_history,历史客流回归,153,153,78,11502.896509033502,15245.409997218492
+port_direction,Shenzhen Bay,arrival,linear_holiday,节假日回归,153,153,78,11677.804916409283,14689.707172195333
+port_direction,Shenzhen Bay,arrival,linear_rain,降雨预报回归,153,153,78,12622.503059157476,15474.788771807804
+port_direction,Shenzhen Bay,arrival,linear_weekday_rain,星期交互降雨回归（修正前）,153,153,78,11881.001763942488,14611.31267330425
+port_direction,Shenzhen Bay,arrival,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,153,78,11881.001763942488,14611.31267330425
+port_direction,Shenzhen Bay,departure,linear_history,历史客流回归,153,153,85,11932.094496376043,14676.346438244513
+port_direction,Shenzhen Bay,departure,linear_holiday,节假日回归,153,153,85,12538.205201690693,15121.52005737622
+port_direction,Shenzhen Bay,departure,linear_rain,降雨预报回归,153,153,85,13351.742273885888,15808.95309940144
+port_direction,Shenzhen Bay,departure,linear_weekday_rain,星期交互降雨回归（修正前）,153,153,85,12685.115093395578,15243.5438323488
+port_direction,Shenzhen Bay,departure,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,153,153,85,12371.553080085603,14886.108149356804
+weekend,,,linear_history,历史客流回归,43,258,217,14337.276485100863,18533.405003192995
+weekend,,,linear_holiday,节假日回归,43,258,217,14342.445883338387,18752.807363039185
+weekend,,,linear_rain,降雨预报回归,43,258,217,14951.672261555595,19221.756099129176
+weekend,,,linear_weekday_rain,星期交互降雨回归（修正前）,43,258,217,13972.433432906331,17547.881236752477
+weekend,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,43,258,217,13972.433432906331,17547.881236752477
+ordinary_weekday,,,linear_history,历史客流回归,101,606,102,7496.286311713447,9283.427106013936
+ordinary_weekday,,,linear_holiday,节假日回归,101,606,102,8172.730805675831,9927.067336841048
+ordinary_weekday,,,linear_rain,降雨预报回归,101,606,102,8796.138003971028,10611.742888583834
+ordinary_weekday,,,linear_weekday_rain,星期交互降雨回归（修正前）,101,606,102,7845.501007825697,9401.870438602155
+ordinary_weekday,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,101,606,102,7591.493599347526,8878.071319892179
+ordinary_weekend,,,linear_history,历史客流回归,35,210,178,14506.791569538806,19021.830242031006
+ordinary_weekend,,,linear_holiday,节假日回归,35,210,178,14585.913777285425,19131.117409961753
+ordinary_weekend,,,linear_rain,降雨预报回归,35,210,178,15222.790888524494,19665.578916521765
+ordinary_weekend,,,linear_weekday_rain,星期交互降雨回归（修正前）,35,210,178,14287.615785562642,17979.56891647974
+ordinary_weekend,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,35,210,178,14287.615785562642,17979.56891647974
+hk_holiday,,,linear_history,历史客流回归,5,30,21,26000.708970727057,32413.851032669325
+hk_holiday,,,linear_holiday,节假日回归,5,30,21,15859.328033210953,23803.705070042775
+hk_holiday,,,linear_rain,降雨预报回归,5,30,21,15763.37327487839,23578.85532153115
+hk_holiday,,,linear_weekday_rain,星期交互降雨回归（修正前）,5,30,21,15371.788717204336,22221.278101253785
+hk_holiday,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,5,30,21,15371.788717204336,22221.278101253785
+mainland_holiday,,,linear_history,历史客流回归,13,78,58,16764.198857756488,20021.570543597645
+mainland_holiday,,,linear_holiday,节假日回归,13,78,58,13487.551246350748,16958.492618436976
+mainland_holiday,,,linear_rain,降雨预报回归,13,78,58,14101.522048426872,17279.288157708765
+mainland_holiday,,,linear_weekday_rain,星期交互降雨回归（修正前）,13,78,58,13681.801793041994,16897.001134692153
+mainland_holiday,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,13,78,58,13681.801793041994,16897.001134692153
+both_holidays,,,linear_history,历史客流回归,3,18,15,21353.48743628814,24158.86330037091
+both_holidays,,,linear_holiday,节假日回归,3,18,15,9211.980859777512,11972.283736625617
+both_holidays,,,linear_rain,降雨预报回归,3,18,15,9167.238926934544,11940.569822353054
+both_holidays,,,linear_weekday_rain,星期交互降雨回归（修正前）,3,18,15,8984.367027568207,11134.759386095135
+both_holidays,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,3,18,15,8984.367027568207,11134.759386095135
+mainland_makeup_workday,,,linear_history,历史客流回归,2,12,9,10707.292630540192,12322.813996537103
+mainland_makeup_workday,,,linear_holiday,节假日回归,2,12,9,15524.788377305325,19328.32591515092
+mainland_makeup_workday,,,linear_rain,降雨预报回归,2,12,9,15089.370955982651,18874.662053761418
+mainland_makeup_workday,,,linear_weekday_rain,星期交互降雨回归（修正前）,2,12,9,15552.623067560142,17197.374558668293
+mainland_makeup_workday,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,2,12,9,15552.623067560142,17197.374558668293
+psr_medium_high_or_high,,,linear_history,历史客流回归,57,342,136,9185.681339444,13498.687566518456
+psr_medium_high_or_high,,,linear_holiday,节假日回归,57,342,136,9414.857857932104,13687.313206270452
+psr_medium_high_or_high,,,linear_rain,降雨预报回归,57,342,136,12091.758958764252,15839.712763511661
+psr_medium_high_or_high,,,linear_weekday_rain,星期交互降雨回归（修正前）,57,342,136,11335.901172946058,14653.496516156749
+psr_medium_high_or_high,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,57,342,136,11170.055248314864,14316.554804746867
+either_holiday,,,linear_history,历史客流回归,15,90,64,18925.177846373677,24101.94929511125
+either_holiday,,,linear_holiday,节假日回归,15,90,64,15133.257585952128,20234.872994019755
+either_holiday,,,linear_rain,降雨预报回归,15,90,64,15642.329081542508,20385.51750369818
+either_holiday,,,linear_weekday_rain,星期交互降雨回归（修正前）,15,90,64,15184.617720857532,19678.397322957728
+either_holiday,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,15,90,64,15184.617720857532,19678.397322957728
+preholiday_departure,,,linear_history,历史客流回归,4,12,8,21670.735709801458,23741.4515524377
+preholiday_departure,,,linear_holiday,节假日回归,4,12,8,22544.36224283244,24509.77982876947
+preholiday_departure,,,linear_rain,降雨预报回归,4,12,8,22919.20150403972,25638.73925108439
+preholiday_departure,,,linear_weekday_rain,星期交互降雨回归（修正前）,4,12,8,22240.884110056828,25135.782350663005
+preholiday_departure,,,linear_weekday_rain_corrected,星期交互降雨回归（节前修正）,4,12,8,9413.509981909161,12176.583122118685
