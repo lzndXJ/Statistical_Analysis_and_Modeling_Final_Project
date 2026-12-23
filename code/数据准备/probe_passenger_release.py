@@ -7,11 +7,19 @@ these snapshots, not a promise of the publisher's daily release time.
 import csv
 import io
 import json
+import sys
+from pathlib import Path
 from datetime import datetime
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from clean_passenger import DATA, DIRECTIONS, HKT, POINTS, URL, json_bytes, sha256
+# 支持从仓库根目录直接运行本脚本。
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from 公共模块.文件读写 import DATA, json_bytes, sha256
+from 公共模块.项目配置 import DIRECTIONS, HKT, POINTS
+from 数据准备.clean_passenger import URL
 
 BASE = "https://app.data.gov.hk/v1/historical-archive/"
 
@@ -52,7 +60,8 @@ def main():
             "latest_target_rows": [{k: v for k, v in row.items() if k} for row in sample],
         })
         print(f"Archive {timestamp}: latest observation {latest}, all six series present")
-    output = DATA / "passenger_release_evidence.json"
+    output = DATA / "audit" / "passenger_release_evidence.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(json_bytes(evidence))
     print(f"Saved {output.name}")
 

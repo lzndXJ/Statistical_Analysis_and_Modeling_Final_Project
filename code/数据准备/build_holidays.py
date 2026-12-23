@@ -3,13 +3,17 @@
 import argparse
 import csv
 import io
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 
-START = date(2024, 1, 1)
-END = date(2026, 11, 1)
-OUTPUT = Path(__file__).resolve().parents[2] / "data" / "holidays.csv"
+# 支持从仓库根目录直接运行本脚本。
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from 公共模块.文件读写 import CALENDAR_PATH as OUTPUT
+from 公共模块.项目配置 import CALENDAR_END, START
 
 HK_SOURCES = {
     2024: "https://www.info.gov.hk/gia/general/202305/25/P2023052500209.htm",
@@ -152,7 +156,7 @@ def calendar_csv():
         "is_weekend", "hk_holiday_name", "mainland_holiday_name",
         "mainland_makeup_workday_for", "hk_source_url", "mainland_source_url",
     ))
-    for day in dates_between(START, END):
+    for day in dates_between(START, CALENDAR_END):
         hk_name = HK_HOLIDAYS[day.year].get(day.strftime("%m-%d"), "")
         mainland_name = mainland_holidays.get(day, "")
         makeup_for = mainland_makeup_days.get(day, "")
