@@ -101,7 +101,7 @@ def masked_average(values, weights, fallback):
     return np.divide(numerator, totals, out=np.asarray(fallback, dtype=float).copy(), where=totals > 0)
 
 
-def prepare_panel(rows, *, extended=False):
+def prepare_panel(rows, *, extended=False, calendar=None):
     # 配置筛选才需要长窗口。所选方案直接使用三个已核对的客流特征。
     cutoff = rows["min_high_passengers"].to_numpy()
     history = history_features(rows) if extended else {
@@ -114,7 +114,9 @@ def prepare_panel(rows, *, extended=False):
     holiday = rows[HOLIDAY_FLAGS].to_numpy(dtype=int)
     kind = day_type(holiday, rows["is_weekend"].eq(1))
     rain = rows["rain_high"].to_numpy(dtype=float)
-    timing = add_holiday_timing(rows, holiday_calendar())[list(HOLIDAY_COLUMNS)].to_numpy(dtype=int)
+    if calendar is None:
+        calendar = holiday_calendar()
+    timing = add_holiday_timing(rows, calendar)[list(HOLIDAY_COLUMNS)].to_numpy(dtype=int)
     return {
         "group": group, "weekday": weekday, "kind": kind, "holiday": holiday,
         "timing": timing, "rain": rain, "history": history,
