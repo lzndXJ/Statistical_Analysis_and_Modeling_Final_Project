@@ -88,6 +88,8 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     $("#verification-rows").replaceChildren();
     $("#verification-summary").replaceChildren();
     $("#verification-note").textContent = "";
+    $("#verification-cutoff").textContent = "";
+    $("#verification-threshold").textContent = "";
     $("#verification-finding").textContent = "";
     $("#verification-title").textContent = "事后核对";
     $("#check-actual").setAttribute("aria-expanded", "false");
@@ -151,8 +153,8 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     $("#reload-inputs").hidden = replay;
     $("#predict-time-label").textContent = "模拟预测时点（香港时间）";
     $("#prediction-intro").textContent = replay
-      ? "入境、出境均以香港为参照。预计人次用于判断工作量，达线概率用于决定是否预警。"
-      : "修改历史客流、日历或降雨预报，分别运行回归与分类模型。模拟情景不计入正式回测。";
+      ? "出入境以香港为参照。"
+      : "出入境以香港为参照。模拟情景不计入正式回测。";
     for (const button of document.querySelectorAll("[data-prediction-mode]")) {
       button.setAttribute("aria-pressed", String(button.dataset.predictionMode === mode));
     }
@@ -280,22 +282,20 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     $("#scenario-changes").textContent = changes.length ? changes.join("，") + "。不计入正式回测。" : "";
     const priorities = output.rows.filter((row) => row.alert).sort((a, b) => b.probability - a.probability);
     const busiest = output.rows.reduce((a, b) => a.predicted >= b.predicted ? a : b);
-    $("#prediction-period").textContent = `${labels.get(busiest.group)}预计客流最多，约 ${n(busiest.predicted)} 人次。` +
-      (priorities.length ? `${labels.get(priorities[0].group)}达线概率最高（${risk(priorities[0].probability)}）。` : "");
+    $("#forecast-busiest").textContent = labels.get(busiest.group);
     $("#forecast-total").textContent = n(output.rows.reduce((sum, row) => sum + row.predicted, 0));
     $("#forecast-alerts").textContent = priorities.length;
-    $("#forecast-priorities").replaceChildren();
-    if (!priorities.length) $("#forecast-priorities").textContent = "六个方向均未达到预警门槛";
-    for (const row of priorities) {
-      const item = document.createElement("span");
-      item.textContent = labels.get(row.group) + " " + risk(row.probability);
-      $("#forecast-priorities").append(item);
-    }
-    $("#forecast-alert-scale").innerHTML = output.rows.map((row) =>
-      `<i class="${row.alert ? "is-warning" : ""}"></i>`).join("");
+    $("#priority-label").textContent = priorities.length > 1 ? "优先关注方向 · 达线概率由高到低" : "优先关注方向";
+    $("#no-priorities").hidden = priorities.length > 0;
+    $("#forecast-priorities").replaceChildren(...priorities.map((row) => {
+      const item = document.createElement("li");
+      item.textContent = labels.get(row.group);
+      return item;
+    }));
     const scale = volumeScale([archiveScale, ...output.rows.flatMap((row) => [row.predicted, row.highLine])]);
     $("#volume-axis").innerHTML = axis(scale);
     $("#forecast-threshold-legend").textContent = risk(output.threshold);
+    $("#forecast-threshold-legend").title = String(output.threshold);
     $("#forecast-rows").innerHTML = output.rows.map((row, index) => `
       <tr class="${row.alert ? "priority-row" : ""} ${index !== 0 && index % 2 === 0 ? "port-start" : ""}">
         <th scope="row">${labels.get(row.group)}</th>
@@ -304,14 +304,14 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
           ${bulletBar(row.predicted, row.highLine, scale, "volume")}
         </td>
         <td class="risk-cell" data-label="达线概率">
-          <div class="chart-reading"><strong class="${row.alert ? "high-risk" : ""}">${risk(row.probability)}</strong></div>
+          <div class="chart-reading"><strong class="${row.alert ? "high-risk" : ""}">${risk(row.probability)}</strong>
+            ${row.probability === priorities[0]?.probability ? '<span class="top-risk">达线概率最高</span>' : ""}</div>
           ${bulletBar(row.probability, output.threshold, 1, row.alert ? "warning" : "normal")}
         </td>
         <td class="status-cell" data-label="预警状态"><span class="forecast-status ${row.alert ? "warning-label" : "result-label"}"><i aria-hidden="true"></i>${row.alert ? "发出预警" : "未预警"}</span></td>
       </tr>`).join("");
 
-    $("#forecast-models").textContent = `${output.regressionModel}估计人次。${output.classificationModel}独立估计达线概率，即使预计人次低于 P80 也可能预警。人员与通道安排由值班人员结合现场信息决定。`;
-    $("#forecast-models").title = String(output.threshold);
+    $("#forecast-models").textContent = `${output.regressionModel}估计人次，${output.classificationModel}独立估计达线概率。值班人员结合现场情况安排人手和通道。`;
     $("#check-actual").hidden = !byDate.has(output.date);
     resetVerification();
     $("#prediction-result").hidden = false;
@@ -370,21 +370,20 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     const day = byDate.get(result.date);
     if (!day) return;
     $("#verification-title").textContent = result.date + (changes.length ? " · 模拟情景核对" : " · 事后核对");
-    const note = changes.length ? "模拟情景与实测的差异仅供比较，不计入正式回测。" :
-      result.date === "2026-07-26" ? "当天最高为九号风球，此信息仅用于事后解释。" : "";
-    $("#verification-note").textContent = `实测达到本方向 P80 人数线即为高客流。达线概率达到约 ${risk(result.threshold)} 时预警。差值为实测减预计，正数表示低估。${note}`;
+    $("#verification-cutoff").textContent = `模拟预测时点 ${result.cutoff} · 出入境以香港为参照`;
+    $("#verification-threshold").textContent = risk(result.threshold);
+    const note = changes.length ? "模拟情景不计入正式回测。" :
+      result.date === "2026-07-26" ? "当天最高为九号风球，仅供事后解释。" : "";
+    $("#verification-note").textContent = `误差 = 实测 − 预计，正数表示低估。${note}`;
     const counts = new Map([["命中", 0], ["误报", 0], ["漏报", 0], ["正确未预警", 0]]);
     const actualByGroup = new Map(day.rows.map((row) => [row.group, row.actual]));
     const largest = result.rows.reduce((a, b) =>
       Math.abs(actualByGroup.get(a.group) - a.predicted) >= Math.abs(actualByGroup.get(b.group) - b.predicted) ? a : b);
     const gap = actualByGroup.get(largest.group) - Math.round(largest.predicted);
     const missed = result.rows.filter((row) => !row.alert && actualByGroup.get(row.group) >= row.highLine);
-    const reached = day.rows.filter((row) => row.actualHigh).length;
-    const finding = missed.length
-      ? `${missed.map((row) => labels.get(row.group)).join("、")}实际达线，但未发出预警。`
-      : reached ? `${reached} 个实际达线方向均已预警。` : "六个方向的实测客流都未达到人数线。";
+    const finding = missed.length ? `${missed.map((row) => labels.get(row.group)).join("、")}漏报。` : "";
     $("#verification-finding").textContent = finding + (gap
-      ? `人次偏差最大的是${labels.get(largest.group)}，${gap > 0 ? "低估" : "高估"} ${n(Math.abs(gap))} 人次。` : "");
+      ? `${labels.get(largest.group)}偏差最大，${gap > 0 ? "低估" : "高估"} ${n(Math.abs(gap))} 人次。` : "");
     const scale = volumeScale([archiveScale, ...result.rows.flatMap((row) => [row.predicted, row.highLine, actualByGroup.get(row.group)])]);
     $("#verify-axis").innerHTML = axis(scale);
     $("#verification-rows").innerHTML = result.rows.map((row, index) => {

@@ -73,6 +73,7 @@ function showView(next) {
   $("#daily-heading").hidden = !isModel;
   $("#model-summary").hidden = !isModel;
   $("#task-navigation").hidden = !isModel;
+  $("#period-count").hidden = next === "models";
   $(".overview").hidden = next !== "daily" || task !== "regression";
   for (const button of $$("button[data-task]")) {
     if (isModel && button.dataset.task === task) button.setAttribute("aria-current", "page");
@@ -84,34 +85,25 @@ function showView(next) {
     else button.removeAttribute("aria-current");
   }
   if (next === "daily") {
+    renderSummary(data.comparisons.find((item) => item.key === "overall"));
     renderDaily();
     renderOverview();
   }
   if (next === "models") renderModels();
-  if (isModel) renderSummary();
   writeUrl();
 }
 
-function renderSummary() {
+function renderSummary(comparison) {
   const regression = task === "regression";
-  const overall = data.comparisons.find((item) => item.key === "overall")[task];
-  const final = overall.find((model) => model.final);
+  const final = comparison[task].find((model) => model.final);
+  $("[data-view=daily]").textContent = regression ? "预测误差分析" : "预警效果分析";
   $("#daily-heading-title").textContent = regression ? "回归模型 · 次日客流预测" : "分类模型 · 高客流预警";
+  $("#summary-label").textContent = "定版模型 · " + (comparison.key === "overall" ? "测试期总体" : comparison.label);
   $("#selected-model").textContent = final.name;
   const values = regression
     ? [["MAE", d(final.mae) + " 人次"], ["RMSE", d(final.rmse) + " 人次"]]
     : [["F₂", fixed(final.f2)], ["召回率", p(final.recall)], ["精确率", p(final.precision)], ["误报 / 漏报", n(final.fp) + " / " + n(final.fn)]];
   $("#overall-metrics").innerHTML = values.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
-  if (regression) {
-    const before = overall.find((model) => model.id === "linear_weekday_rain");
-    const subset = data.comparisons.find((item) => item.key === "preholiday_departure").regression;
-    const after = subset.find((model) => model.final);
-    const base = subset.find((model) => model.id === "linear_weekday_rain");
-    $("#model-rationale").textContent = `节前修正使总体 MAE 从 ${d(before.mae)} 降到 ${d(final.mae)} 人次。涉及的 ${after.days} 天共 ${after.count} 条出境记录，MAE 从 ${n(base.mae)} 降到 ${n(after.mae)} 人次，样本仍较少。`;
-  } else {
-    const network = overall.find((model) => model.id === "贝叶斯网络");
-    $("#model-rationale").textContent = `验证期按 F₂ 选定门槛。测试期与贝叶斯网络相比，定版模型少漏报 ${network.fn - final.fn} 条，多误报 ${final.fp - network.fp} 条。值班人员需要核查更多提示。`;
-  }
 }
 
 function selectDay(index) {
@@ -222,11 +214,36 @@ function modelName(model) {
   return clean(model.name) + (model.final ? '<span class="final-tag">（定版）</span>' : "");
 }
 
+function describeComparison(models, final) {
+  if (task === "regression") {
+    const before = models.find((model) => model.id === "linear_weekday_rain");
+    const difference = before.mae - final.mae;
+    $("#model-detail").textContent = Math.abs(difference) < 0.005 ? "节前修正前后 MAE 相同" :
+      `节前修正后 MAE ${difference > 0 ? "降低" : "增加"} ${d(Math.abs(difference))} 人次`;
+    const subset = data.comparisons.find((item) => item.key === "preholiday_departure").regression;
+    const base = subset.find((model) => model.id === "linear_weekday_rain");
+    const after = subset.find((model) => model.final);
+    $("#metric-note").textContent = "MAE 是平均绝对误差，RMSE 是均方根误差，对较大偏差更敏感。两者均按未取整人次计算。";
+    $("#model-rationale").textContent = `末两行共用一套回归参数。节前修正只影响节前工作日出境，测试期内共 ${after.days} 天、${after.count} 条，MAE 从 ${n(base.mae)} 降至 ${n(after.mae)} 人次。`;
+    $("#metric-foot").textContent = "其他条件相同时，显著降雨预报由中变为高，预计客流约减少 5,213 人次。场景可能重叠，样本数不可相加。";
+  } else {
+    const network = models.find((model) => model.id === "贝叶斯网络");
+    const change = (label, delta) => delta === 0 ? `${label}数相同` :
+      `${delta > 0 ? "多" : "少"}${label} ${n(Math.abs(delta))} 条`;
+    $("#model-detail").textContent = `与贝叶斯网络相比，定版模型${change("漏报", final.fn - network.fn)}，${change("误报", final.fp - network.fp)}`;
+    $("#metric-note").textContent = "精确率 = 命中数 ÷ 预警数，召回率 = 命中数 ÷ 实际高客流数。F₁ 同等看重两者，F₂ 更看重召回率。";
+    $("#model-rationale").textContent = `各模型在验证期按 F₂ 选定各自的概率门槛。总体比较 F₂，分场景比较精确率。ROC-AUC 衡量模型区分高客流和普通客流的能力。当前场景下，定版模型正确未预警 ${n(final.tn)} 条。`;
+    $("#metric-foot").textContent = "“—”表示当前场景无法计算该指标。场景可能重叠，样本数不可相加。";
+  }
+}
+
 function renderModels() {
   const choices = data.comparisons.filter((item) => item[task].length);
   const selected = choices.find((item) => item.key === scope) ?? choices.find((item) => item.key === "overall");
   scope = selected.key;
+  renderSummary(selected);
   if ($("#scope").dataset.optionsFor !== task) {
+    $("#model-guide").open = false;
     $("#scope").dataset.optionsFor = task;
     $("#scope").innerHTML = choices.map((item) =>
       `<option value="${clean(item.key)}">${clean(item.label)}</option>`).join("");
@@ -240,29 +257,14 @@ function renderModels() {
   const scale = regression ? Math.max(4000, Math.ceil(Math.max(...models.map((model) => model.mae)) / 4000) * 4000) : 1;
   const first = models[0];
   const final = models.find((model) => model.final);
-  $("#model-title").textContent = regression ? "回归方案对照" : "高客流预警方案对照";
-  $("#model-sample").textContent = `${selected.label} · ${n(first.days)} 天 / ${n(first.count)} 条`;
-  $("#metric-note").textContent = regression
-    ? "MAE 越低，平均偏差越小。末两行使用同一套回归参数，分别给出节前修正前后的误差。"
-    : "精确率 = 命中数 ÷ 预警数，召回率 = 命中数 ÷ 实际高客流数。F₂ 对召回率赋予更高权重。";
-  const metricName = regression ? "MAE" : overall ? "F₂" : "精确率";
-  $("#metric-chart-title").textContent = regression ? "平均绝对误差（人次）" : overall ? "F₂ 得分" : "场景精确率";
+  $("#model-sample").textContent = `${n(first.days)} 天 / ${n(first.count)} 条`;
+  describeComparison(models, final);
+  $("#metric-chart-title").textContent = regression ? "平均绝对误差 MAE（人次）" : overall ? "F₂ 得分" : "场景精确率";
+  $("#metric-guide").textContent = regression ? "越低越好" : "越高越好";
   const measured = models.filter((model) => Number.isFinite(model[metric]));
   const bestValue = measured.length ? (regression ? Math.min(...measured.map((model) => model[metric])) :
     Math.max(...measured.map((model) => model[metric]))) : null;
   const leaders = measured.filter((model) => model[metric] === bestValue);
-  const leaderNames = leaders.map((model) => model.name).join("、");
-  const finalValue = format(final[metric]);
-  const before = models.find((model) => model.id === "linear_weekday_rain");
-  const difference = regression ? before.mae - final.mae : 0;
-  const change = Math.abs(difference) < 0.005 ? "MAE 无变化" :
-    `MAE ${difference > 0 ? "降低" : "增加"} ${d(Math.abs(difference))} 人次`;
-  const headline = bestValue == null ? "当前分组无法计算" + metricName :
-    `${leaderNames}的 ${metricName} ${regression ? "最低" : "最高"}（${format(bestValue)}）`;
-  const detail = regression
-    ? `节前修正后${change}。定版 MAE ${finalValue} 人次，RMSE ${d(final.rmse)} 人次。`
-    : `定版预警 ${n(final.n_alerts)} 条，命中 ${n(final.tp)} 条，误报 ${n(final.fp)} 条，漏报 ${n(final.fn)} 条，正确未预警 ${n(final.tn)} 条。`;
-  $("#model-detail").innerHTML = `<strong>${clean(selected.label)} · ${clean(headline)}</strong><span>${detail}</span>`;
 
   $("#scheme-description").innerHTML = models.filter((model) => model.id !== "linear_weekday_rain").map((model) =>
     `<div><strong>${modelName(model)}</strong><span>${schemeNotes[model.id]}</span></div>`).join("");
@@ -279,7 +281,7 @@ function renderModels() {
   breakdown.hidden = regression;
   if (!regression) {
     const highCount = first.n_actual_high;
-    breakdown.innerHTML = `<h3>实际高客流中的命中与漏报</h3>
+    breakdown.innerHTML = `<h2>实际高客流中的命中与漏报</h2>
       <div class="breakdown-legend"><span><i class="legend-sample observed"></i>命中</span><span><i class="legend-sample missed"></i>漏报</span><span>${n(highCount)} 条实际高客流</span></div>
       ${models.map((model) => `<div class="breakdown-row ${model.final ? "is-final" : ""}">
         <div><span>${clean(model.name)}</span><small>误报 ${n(model.fp)} 条</small></div>
@@ -298,9 +300,6 @@ function renderModels() {
   $("#metric-body").innerHTML = models.map((model) => `<tr class="${model.final ? "is-final" : ""}">
     <th scope="row">${modelName(model)}</th>${columns.map(([label, field, formatValue]) =>
       `<td data-label="${label}">${formatValue(model[field])}</td>`).join("")}</tr>`).join("");
-  $("#metric-foot").textContent = (regression
-    ? "误差按未取整人次计算。其他条件相同时，显著降雨预报由中变为高，预计客流约减少 5,213 人次。"
-    : "各模型使用各自在验证期确定的门槛。“—”表示分组指标无定义。") + "场景可能重叠，样本数不可相加。";
   const download = $("#metrics-download");
   download.href = regression ? "/sources/regression.csv" : "/sources/classification.csv";
   download.download = regression ? "回归测试指标.csv" : "分类测试指标.csv";

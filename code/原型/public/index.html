@@ -27,9 +27,8 @@
     <section id="daily-heading" class="page-heading daily-heading" aria-labelledby="daily-heading-title" hidden>
       <div>
         <h1 id="daily-heading-title">回归模型 · 次日客流预测</h1>
-        <p>罗湖、落马洲支线、深圳湾</p>
         <div class="sample-period"><span>测试期 <span id="coverage">2026-06-01 — 2026-10-31</span></span>
-          <span><span id="day-count">153 天</span>，<span id="row-count">918 条记录</span></span></div>
+          <span id="period-count"><span id="day-count">153 天</span>，<span id="row-count">918 条记录</span></span></div>
       </div>
       <figure class="overview">
         <figcaption><span>测试期每日实测客流合计</span><time id="overview-date"></time></figcaption>
@@ -37,15 +36,14 @@
         <div class="plot-range" aria-hidden="true"><span>06/01</span><span>10/31</span></div>
       </figure>
     </section>
-    <section id="model-summary" class="model-summary" hidden aria-label="定版模型总体表现">
-      <div><span>定版模型 · 测试期总体</span><strong id="selected-model"></strong></div>
+    <section id="model-summary" class="model-summary" hidden aria-labelledby="summary-label">
+      <div><span id="summary-label"></span><strong id="selected-model"></strong></div>
       <div id="overall-metrics" class="overall-metrics"></div>
-      <p id="model-rationale"></p>
     </section>
     </div>
     <nav id="task-navigation" class="task-navigation" aria-label="模型结果" hidden>
       <button type="button" data-view="models">四方案对照</button>
-      <button type="button" data-view="daily">历史回放</button>
+      <button type="button" data-view="daily">预测误差分析</button>
     </nav>
 
     <p id="load-state" class="status-panel" role="status">正在读取回测结果…</p>
@@ -119,20 +117,25 @@
       </form>
       <section id="prediction-result" class="prediction-result" hidden aria-labelledby="prediction-title">
         <div class="panel-heading forecast-heading">
-          <div><h2 id="prediction-title">次日预测结果</h2><p id="prediction-period"></p><p id="scenario-changes" hidden></p></div>
+          <div><h2 id="prediction-title">次日预测结果</h2><p id="scenario-changes" hidden></p></div>
           <button type="button" id="check-actual" class="outline-button" aria-controls="actual-verification" aria-expanded="false" hidden>事后核对实测客流</button>
         </div>
         <div class="prediction-kpis">
           <div><span>预计总客流</span><strong id="forecast-total"></strong> <small>人次</small></div>
-          <div><span>高客流预警</span><strong id="forecast-alerts"></strong><small> / 6 个方向</small><div id="forecast-alert-scale" class="alert-scale" aria-hidden="true"></div></div>
-          <div><span>优先关注方向 · 按达线概率排序</span><p id="forecast-priorities"></p></div>
+          <div><span>高客流预警</span><strong id="forecast-alerts"></strong><small> / 6 个方向</small></div>
+          <div><span>预计人次最多</span><strong id="forecast-busiest"></strong></div>
+          <div class="priorities">
+            <span id="priority-label">优先关注方向 · 达线概率由高到低</span>
+            <ol id="forecast-priorities" aria-labelledby="priority-label"></ol>
+            <p id="no-priorities" hidden>六个方向均未达到预警门槛</p>
+          </div>
         </div>
         <div class="forecast-legend" aria-label="图例">
           <span><i class="legend-sample volume"></i>预计客流</span>
           <span><i class="legend-sample threshold"></i>P80 人数线</span>
           <span><i class="legend-sample warning"></i>达到概率门槛</span>
           <span><i class="legend-sample normal"></i>未达到概率门槛</span>
-          <span class="probability-guide">概率门槛 <b id="forecast-threshold-legend"></b>（竖线）</span>
+          <span class="probability-guide">预警概率门槛约 <b id="forecast-threshold-legend"></b>（竖线）</span>
         </div>
         <div class="table-scroll forecast-comparison" role="region" aria-label="六个方向的预计客流与预警概率对比">
           <table class="forecast-table forecast-visual">
@@ -148,16 +151,27 @@
           </table>
         </div>
 
-        <p class="panel-foot" id="forecast-models"></p>
+        <details class="reading-guide" id="forecast-guide">
+          <summary>预测与核对说明</summary>
+          <div class="guide-content">
+            <p><b>P80 人数线</b>按各方向训练期客流的第 80 百分位确定。实测达到该方向的人数线，就记为高客流。</p>
+            <p><b>预警概率门槛</b>达线概率达到门槛时发出预警。判定使用未取整的概率，预计人次低于人数线也可能预警。</p>
+            <p id="forecast-models"></p>
+          </div>
+        </details>
         <section id="actual-verification" hidden>
-          <div class="panel-heading verification-heading"><h2 id="verification-title">事后核对</h2><button type="button" id="close-actual" class="outline-button">返回预测结果</button></div>
-          <p class="panel-foot" id="verification-note"></p>
+          <div class="panel-heading verification-heading">
+            <div><h2 id="verification-title">事后核对</h2><p id="verification-cutoff"></p></div>
+            <button type="button" id="close-actual" class="outline-button">返回预测结果</button>
+          </div>
           <p id="verification-finding"></p>
           <div id="verification-summary" class="verification-summary"></div>
           <div class="forecast-legend verification-legend" aria-label="核对图例">
             <span><i class="legend-sample volume"></i>预计客流</span>
             <span><i class="legend-sample observed"></i>实测客流</span>
             <span><i class="legend-sample threshold"></i>P80 人数线</span>
+            <span>预警概率门槛约 <b id="verification-threshold"></b></span>
+            <span id="verification-note"></span>
           </div>
           <div class="table-scroll" role="region" aria-label="事后预计与实测客流核对">
             <table class="forecast-table verification-visual">
@@ -237,20 +251,32 @@
     <div id="models" class="view" hidden>
       <section class="panel controls model-controls" aria-label="选择模型对照">
         <label class="control-label model-scope" for="scope">测试场景 <select id="scope"></select></label>
-        <div class="date-context"><b id="model-sample"></b></div>
+        <span id="model-sample"></span>
+        <p id="model-detail" aria-live="polite"></p>
       </section>
-      <section class="panel comparison-panel" aria-labelledby="model-title">
-        <div class="panel-heading">
-          <div><h2 id="model-title">模型对照</h2><p id="metric-note"></p></div>
+      <section class="panel comparison-panel" aria-label="四方案指标对照">
+        <div class="comparison-charts">
+          <div>
+            <div class="chart-heading"><h2 id="metric-chart-title" class="metric-chart-title"></h2><span id="metric-guide"></span></div>
+            <div id="bars" class="bars"></div>
+          </div>
+          <div id="alert-breakdown" hidden></div>
         </div>
-        <p id="model-detail" class="model-insight"></p>
-        <div id="scheme-description" class="scheme-description"></div>
-        <div class="comparison-charts"><div><h3 id="metric-chart-title" class="metric-chart-title"></h3><div id="bars" class="bars"></div></div><div id="alert-breakdown" hidden></div></div>
         <div class="table-scroll" role="region" tabindex="0" aria-label="四方案精确指标表">
           <table class="metrics-table"><thead id="metric-header"></thead><tbody id="metric-body"></tbody></table>
         </div>
-        <p class="panel-foot" id="metric-foot"></p>
-        <a id="metrics-download" class="detail-action">下载指标表</a>
+        <div class="model-resources">
+          <details class="reading-guide" id="model-guide">
+            <summary>方案与指标说明</summary>
+            <div class="guide-content">
+              <div id="scheme-description" class="scheme-description"></div>
+              <p id="metric-note"></p>
+              <p id="model-rationale"></p>
+              <p id="metric-foot"></p>
+            </div>
+          </details>
+          <a id="metrics-download" class="detail-action">下载指标表</a>
+        </div>
       </section>
       <section class="panel figure-panel" aria-labelledby="figure-title">
         <div class="panel-heading"><h2 id="figure-title">评估图表</h2></div>
