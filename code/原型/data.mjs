@@ -15,7 +15,9 @@ export const groups = ports.flatMap(([port, label]) => directions.map(([directio
   key: `${port}|${direction}`, port, direction, label, directionLabel: text,
 })));
 
-const evaluations = new URL("../../results/模型评估/", import.meta.url);
+const processed = new URL("../../data/processed/", import.meta.url);
+export const passengerFile = new URL("passenger_daily.csv", processed);
+const evaluations = new URL("../../data/results/模型评估/", import.meta.url);
 const dayMs = 86_400_000;
 export const firstDay = "2026-06-01";
 const lastDay = "2026-10-31";
@@ -24,9 +26,9 @@ export const sources = {
   daily: new URL("测试期逐日结果.csv", evaluations),
   regression: new URL("回归测试指标.csv", evaluations),
   classification: new URL("分类测试指标.csv", evaluations),
-  limits: new URL("../../results/分类模型/高客流人数阈值.csv", import.meta.url),
-  holidays: new URL("../../data/holidays.csv", import.meta.url),
-  weather: new URL("../../data/weather_daily.csv", import.meta.url),
+  limits: new URL("../../data/results/分类模型/高客流人数阈值.csv", import.meta.url),
+  holidays: new URL("holidays.csv", processed),
+  weather: new URL("weather_daily.csv", processed),
 };
 
 const scopes = [

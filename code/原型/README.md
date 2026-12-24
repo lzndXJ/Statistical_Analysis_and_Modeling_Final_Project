@@ -1,10 +1,10 @@
 # 香港口岸次日客流预测与高客流预警原型 V2
 
-[Issue #21](https://github.com/lzndXJ/Statistical_Analysis_and_Modeling_Final_Project/issues/21) · [验收依据](../../docs/原型交接说明.md) · [报告第八章](../../deliverables/香港主要陆路口岸次日客流预测与高客流预警.md) · [报告和答辩截图](../../deliverables/原型截图/)
+[分析与复现](../README.md) · [数据说明](../../data/README.md) · [验收记录](验收记录.md)
 
 ## 先启动，再打开页面
 
-下载并解压**整个仓库**，保留 `code/`、`data/`、`models/`、`results/` 和 `figures/` 的相对位置。下列命令均在仓库根目录执行。
+解压后保持 `code/` 与 `data/` 并列。所有命令均在这两个目录的上一级执行。客流、日历、天气和合并分析表位于 [data/processed/](../../data/processed/)，模型参数位于 `data/models/`，分析结果位于 `data/results/`。原型优先显示仓库中已有的 PNG 图。提交包不附带 `figures/`，此时 Node.js 根据本地 CSV 按需绘制六张 SVG 图，不需要联网或安装 Python。
 
 **录屏、历史回放、模型对照**只需 Node.js 20 及以上版本和现代浏览器，可离线使用。Windows 可双击 [启动原型.cmd](启动原型.cmd)。也可以在终端运行同一服务。
 
@@ -14,27 +14,27 @@ node "code/原型/server.mjs"
 
 等待终端提示启动成功，再用同一台电脑打开 [6 月 18 日回放](http://127.0.0.1:8787/?view=predict&mode=replay&date=2026-06-18)。录制期间保持终端开启，结束后按 Ctrl+C。网址仅在本机服务运行时有效。若 8787 被占用，运行 `node "code/原型/server.mjs" --port 8788`，再打开 [8788 端口](http://127.0.0.1:8788/)。
 
-**运行情景预测或完整测试**还需 Python 3.13，使用[根目录依赖](../../requirements.txt)。建议先创建虚拟环境。Windows PowerShell 下可执行以下命令。
+**运行情景预测或完整测试**还需 Python 3.13，使用[Python 依赖](../requirements.txt)。建议先创建虚拟环境。Windows PowerShell 下可执行以下命令。
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r code/requirements.txt
 node "code/原型/server.mjs" --python ".venv/Scripts/python.exe"
 ```
 
-如果服务已在运行，先停止原服务。Windows 启动脚本会优先使用项目中的 `.venv`。已配置好项目 Python 环境时，直接用 `python -m pip install -r requirements.txt` 安装，再运行上面的 Node.js 命令即可。也可通过 `--python` 传入解释器路径，或设置环境变量 `PREDICTION_PYTHON`。无需重新训练或下载数据。
+如果服务已在运行，先停止原服务。Windows 启动脚本会优先使用项目中的 `.venv`。已配置好项目 Python 环境时，直接用 `python -m pip install -r code/requirements.txt` 安装，再运行上面的 Node.js 命令即可。也可通过 `--python` 传入解释器路径，或设置环境变量 `PREDICTION_PYTHON`。无需重新训练或下载数据。
 
-## A 录屏、C 答辩与组长配图
+## 历史回放与模型对照
 
 建议先演示 6 月 18 日，再对比 7 月 26 日与 8 月 5 日。每次切换目标日都会收起实测。入境与出境均以香港为参照。演示时说明这是历史回放，具体人手和通道安排仍由值班人员结合现场信息判断。
 
 | 操作 | 可直接讲解的结果 |
 |---|---|
 | 1. [预测与预警 → 历史回放](http://127.0.0.1:8787/?view=predict&mode=replay&date=2026-06-18) | 模拟在 6 月 17 日香港时间 18:00 查看 6 月 18 日。先看摘要中的罗湖出境和关注名单首位的深圳湾出境，再看明细。罗湖出境预计人次最多，为 96,975。深圳湾出境达线概率最高，为 42.64%。三个出境方向都需核查。 |
-| 2. 点击「事后核对实测客流」 | 三个出境方向都命中，但人次都低估。罗湖出境实测 126,942，较预计多 29,967 人次。报告可用[预测图](../../deliverables/原型截图/01_0618次日预测.png)和[核对图](../../deliverables/原型截图/02_0618事后核对.png)。 |
+| 2. 点击「事后核对实测客流」 | 三个出境方向都命中，但人次都低估。罗湖出境实测 126,942，较预计多 29,967 人次。 |
 | 3. 返回预测结果，依次点「7 月 26 日」「8 月 5 日」，分别展开核对 | 7 月 26 日六个方向全部误报，需付出额外核查成本。8 月 5 日没有预警，深圳湾入境和出境却都达线。 |
-| 4. [回归模型](http://127.0.0.1:8787/?view=models&task=regression&scope=preholiday_departure) | 四种方案中，星期交互降雨回归另列修正前后两行。节前工作日出境的 4 天共 12 条记录，MAE 从 22,241 降至 9,414 人次，样本较少。[总体对照图](../../deliverables/原型截图/03_回归模型对照.png) |
-| 5. [分类模型](http://127.0.0.1:8787/?view=models&task=classification) | 与贝叶斯网络相比，误差分布概率模型少漏报 44 条，多误报 38 条。精确率看预警中有多少命中，召回率看实际高客流中有多少被发现。F₂ 更重视召回率。[四方案对照图](../../deliverables/原型截图/04_分类模型对照.png) |
+| 4. [回归模型](http://127.0.0.1:8787/?view=models&task=regression&scope=preholiday_departure) | 四种方案中，星期交互降雨回归另列修正前后两行。节前工作日出境的 4 天共 12 条记录，MAE 从 22,241 降至 9,414 人次，样本较少。 |
+| 5. [分类模型](http://127.0.0.1:8787/?view=models&task=classification) | 与贝叶斯网络相比，误差分布概率模型少漏报 44 条，多误报 38 条。精确率看预警中有多少命中，召回率看实际高客流中有多少被发现。F₂ 更重视召回率。 |
 | 6. [数据说明](http://127.0.0.1:8787/?view=sources) | 说明客流、两地日历和预报如何对齐。6,210 条客流记录中，训练及验证阶段排除 28 条异常低客流，测试期完整保留。可下载三张原表，点击图表查看原图。 |
 
 回归模型的[预测误差分析](http://127.0.0.1:8787/?view=daily&task=regression&date=2026-06-18)显示单个方向的预计与实测走势。分类模型的[预警效果分析](http://127.0.0.1:8787/?view=daily&task=classification&date=2026-08-05)显示达线概率、门槛和命中、误报、漏报。两页都可以选方向、用趋势图下方的日历或前后日按钮读数，再点「查看该日明细」切换全表。
@@ -64,7 +64,7 @@ node "code/原型/server.mjs" --python ".venv/Scripts/python.exe"
 
 | 接口 | 数据和用途 |
 |---|---|
-| `GET /api/dashboard` | 回放只使用[测试期逐日结果](../../results/模型评估/测试期逐日结果.csv)，以日期、口岸、方向匹配。按标识读取[回归](../../results/模型评估/回归测试指标.csv)与[分类](../../results/模型评估/分类测试指标.csv)指标。 |
+| `GET /api/dashboard` | 回放只使用[测试期逐日结果](../../data/results/模型评估/测试期逐日结果.csv)，以日期、口岸、方向匹配。按标识读取[回归](../../data/results/模型评估/回归测试指标.csv)与[分类](../../data/results/模型评估/分类测试指标.csv)指标。 |
 | `GET /api/predict-inputs?date=2026-06-18` | 从完整客流、日历和天气表生成 `date`、`dates`、`history`、`flags`、`rain`。未归档值保留为空。 |
 | `POST /api/predict` | 用 `application/json` 提交单日输入。校验两份参数的输入版本，分别调用星期交互降雨回归和误差分布概率模型。返回预测时点、门槛、模型名称与六行预测，不含目标日实测或实际天气。 |
 

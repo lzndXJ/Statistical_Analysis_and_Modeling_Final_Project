@@ -7,18 +7,19 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
-HISTORY_PATH = DATA / "passenger_daily.csv"
-CALENDAR_PATH = DATA / "holidays.csv"
-WEATHER_PATH = DATA / "weather_daily.csv"
-TRAFFIC_PATH = DATA / "traffic_calendar.csv"
-RESULTS = ROOT / "results"
+PROCESSED = DATA / "processed"
+HISTORY_PATH = PROCESSED / "passenger_daily.csv"
+CALENDAR_PATH = PROCESSED / "holidays.csv"
+WEATHER_PATH = PROCESSED / "weather_daily.csv"
+TRAFFIC_PATH = PROCESSED / "traffic_calendar.csv"
+RESULTS = DATA / "results"
 REG = RESULTS / "回归模型"
 CLS = RESULTS / "分类模型"
 EDA = RESULTS / "探索分析"
 EVAL = RESULTS / "模型评估"
 FIG = ROOT / "figures"
-REG_MODELS = ROOT / "models" / "回归模型"
-CLS_MODELS = ROOT / "models" / "分类模型"
+REG_MODELS = DATA / "models" / "回归模型"
+CLS_MODELS = DATA / "models" / "分类模型"
 
 
 def sha256(payload):

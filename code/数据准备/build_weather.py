@@ -24,11 +24,10 @@ from lxml import html
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from 公共模块.文件读写 import ROOT, WEATHER_PATH as WEATHER, json_bytes, publish_artifact, sha256
+from 公共模块.文件读写 import DATA, ROOT, WEATHER_PATH as WEATHER, json_bytes, publish_artifact, sha256
 from 公共模块.项目配置 import DAY, END, FORECAST_CUTOFF, HKT, PSR_LEVELS, START
 from 数据准备.merge_traffic_calendar import WEATHER_FIELDS
 
-OUTPUT = WEATHER.parent
 SOURCE_DIR = ROOT / "tmp" / "weather-source"
 RAIN_URL = "https://data.weather.gov.hk/weatherAPI/cis/csvfile/HKO/ALL/daily_HKO_RF_ALL.csv"
 TEMPERATURE_URL = (
@@ -257,8 +256,9 @@ def rebuild(source_dir, output):
             "days_with_pre_cutoff_forecast": len(forecasts),
             "dates_without_pre_cutoff_forecast": [day.isoformat() for day in DAYS if day not in forecasts],
         }))
-        for file in (daily_path, manifest):
-            destination = output / "audit" if file == manifest else output
+        # 自定义输出目录与 data/ 使用相同布局，来源清单始终位于 audit/。
+        for file, destination in ((daily_path, output / WEATHER.parent.relative_to(DATA)),
+                                  (manifest, output / "audit")):
             destination.mkdir(parents=True, exist_ok=True)
             publish_artifact(file, destination)
     print(f"{len(rain)} observation dates, {len(warnings)} warning intervals, {len(forecasts)} pre-cutoff forecasts.")
@@ -268,7 +268,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--download", action="store_true", help="Fetch public HKO sources missing from the cache.")
     parser.add_argument("--source-dir", type=Path, default=SOURCE_DIR)
-    parser.add_argument("--output-dir", type=Path, default=OUTPUT)
+    parser.add_argument("--output-dir", type=Path, default=DATA,
+                        help="Data root for processed/weather_daily.csv and audit/weather_sources.json")
     args = parser.parse_args()
     if args.download:
         args.source_dir.mkdir(parents=True, exist_ok=True)

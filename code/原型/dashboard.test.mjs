@@ -4,6 +4,7 @@ import { once } from "node:events";
 import test from "node:test";
 import { buildDashboard, loadDashboard, parseCsv, sources } from "./data.mjs";
 import { createPrototypeServer } from "./server.mjs";
+import { drawFigure } from "./figures.mjs";
 
 const dashboard = loadDashboard();
 const total = (rows, predicate) => rows.filter(predicate).length;
@@ -119,7 +120,25 @@ test("重复、缺失、预报越界和逐日判定矛盾均可定位；表行�
   assert.deepEqual(buildDashboard(tables), await dashboard);
 });
 
-test("离线服务可读取六张原图和三张原表，拒绝无效日期与异常请求", async (t) => {
+test("提交包可根据本地 CSV 绘制六张图，指标与逐日数据一致", async () => {
+  const { comparisons } = await dashboard;
+  const checks = {
+    "daily-trends": /28 天移动平均/,
+    "calendar-comparison": /中位数/,
+    "regression-total": /9,972/,
+    "regression-scenarios": /7,591/,
+    "alert-total": /0\.9125/,
+    "alert-scenarios": /预警精确率/,
+  };
+  for (const [route, pattern] of Object.entries(checks)) {
+    const svg = await drawFigure("/figures/" + route, comparisons);
+    assert.match(svg, /^<svg/);
+    assert.match(svg, pattern);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+  }
+});
+
+test("离线服务可读取六张图和三张原表，拒绝无效日期与异常请求", async (t) => {
   const server = await createPrototypeServer();
   t.after(() => server.close());
   server.listen(0, "127.0.0.1");
@@ -134,14 +153,21 @@ test("离线服务可读取六张原图和三张原表，拒绝无效日期与�
     "figures/regression-scenarios": "figures/12_分场景回归误差.png",
     "figures/alert-total": "figures/13_分类测试表现.png",
     "figures/alert-scenarios": "figures/14_分场景预警精确率.png",
-    "sources/daily.csv": "results/模型评估/测试期逐日结果.csv",
-    "sources/regression.csv": "results/模型评估/回归测试指标.csv",
-    "sources/classification.csv": "results/模型评估/分类测试指标.csv",
+    "sources/daily.csv": "data/results/模型评估/测试期逐日结果.csv",
+    "sources/regression.csv": "data/results/模型评估/回归测试指标.csv",
+    "sources/classification.csv": "data/results/模型评估/分类测试指标.csv",
   };
   for (const [route, file] of Object.entries(expected)) {
     const response = await fetch(base + "/" + route);
     assert.equal(response.status, 200, route);
-    const original = await readFile(new URL("../../" + file, import.meta.url));
+    let original;
+    try {
+      original = await readFile(new URL("../../" + file, import.meta.url));
+    } catch (error) {
+      if (error.code !== "ENOENT" || !file.endsWith(".png")) throw error;
+      assert.match(response.headers.get("Content-Type"), /^image\/svg\+xml/);
+      original = Buffer.from(await drawFigure(route, (await dashboard).comparisons));
+    }
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(original), route);
     if (file.endsWith(".csv")) {
       const disposition = decodeURIComponent(response.headers.get("Content-Disposition"));

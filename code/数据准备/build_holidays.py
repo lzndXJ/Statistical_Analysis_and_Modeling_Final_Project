@@ -1,4 +1,4 @@
-"""Generate data/holidays.csv from the official schedules in data/README.md."""
+"""Generate data/processed/holidays.csv from the official schedules in data/README.md."""
 
 import argparse
 import csv
@@ -12,7 +12,7 @@ from pathlib import Path
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from 公共模块.文件读写 import CALENDAR_PATH as OUTPUT
+from 公共模块.文件读写 import CALENDAR_PATH as OUTPUT, ROOT
 from 公共模块.项目配置 import CALENDAR_END, START
 
 HK_SOURCES = {
@@ -174,13 +174,15 @@ def main():
     parser.add_argument("--check", action="store_true", help="Check the CSV without writing it.")
     args = parser.parse_args()
     content = calendar_csv()
+    name = OUTPUT.relative_to(ROOT).as_posix()
     if args.check:
         if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != content:
-            parser.exit(1, "data/holidays.csv differs from the generated calendar.\n")
-        print("data/holidays.csv matches the generated calendar.")
+            parser.exit(1, f"{name} differs from the generated calendar.\n")
+        print(f"{name} matches the generated calendar.")
     else:
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         OUTPUT.write_bytes(content.encode("utf-8"))
-        print("Wrote data/holidays.csv.")
+        print(f"Wrote {name}.")
 
 
 if __name__ == "__main__":
