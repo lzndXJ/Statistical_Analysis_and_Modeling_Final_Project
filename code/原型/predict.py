@@ -45,6 +45,8 @@ def parse_inputs(payload):
         type(flags.get(flag)) is not int or flags[flag] not in (0, 1) for flag in DATE_FLAGS
     ):
         raise InputError("请填写目标日及相邻日假期信息。")
+    if flags["mainland_holiday"] == flags["mainland_makeup_workday"] == 1:
+        raise InputError("内地假期和内地补班不能同时为“是”，请将其中一项改为“否”。")
     rain = payload.get("rain")
     if "rain" not in payload or (rain is not None and rain not in PSR_LEVELS):
         raise InputError("请选择有效的次日显著降雨预报，或选择无预报。")

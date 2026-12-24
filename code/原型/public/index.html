@@ -92,8 +92,8 @@
           <legend>预测输入</legend>
           <div class="prediction-inputs">
             <label>香港公众假期<select data-flag="hk_holiday" required></select></label>
-            <label>内地假期<select data-flag="mainland_holiday" required></select></label>
-            <label>内地补班<select data-flag="mainland_makeup_workday" required></select></label>
+            <label>内地假期<select data-flag="mainland_holiday" aria-errormessage="predict-error" required></select></label>
+            <label>内地补班<select data-flag="mainland_makeup_workday" aria-errormessage="predict-error" required></select></label>
             <label>目标日前一天放假<select data-flag="previousHoliday" required></select></label>
             <label>目标日后一天放假<select data-flag="nextHoliday" required></select></label>
             <label>显著降雨预报<select id="predict-rain">
@@ -102,6 +102,7 @@
               <option value="Medium High">中高</option><option value="High">高</option>
             </select></label>
           </div>
+          <p id="predict-error" class="input-error" role="alert" hidden></p>
           <p class="panel-foot">星期和周末按目标日计算。相邻日放假指香港或内地至少一地放假。选“无预报”时，两个模型都使用不含降雨变量的参数。</p>
           <details id="history-details" class="history-details">
             <summary>历史客流（D−2 至 D−8）<span id="history-progress"></span></summary>
@@ -114,7 +115,6 @@
             <button type="submit" class="primary-button" id="run-prediction">运行预测与预警</button>
             <p id="predict-status" role="status"></p>
           </div>
-          <p id="predict-error" class="input-error" role="alert" hidden></p>
         </fieldset>
       </form>
       <section id="prediction-result" class="prediction-result" hidden aria-labelledby="prediction-title">

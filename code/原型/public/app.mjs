@@ -66,7 +66,7 @@ function writeUrl() {
 }
 
 function showView(next) {
-  if (next === "predict" && view === "daily") prediction.selectDate(data.days[dateIndex].date);
+  if (next === "predict" && view && view !== next) prediction.syncReplayDate(data.days[dateIndex].date);
   if (view === "predict" && next !== view) prediction.resetVerification();
   view = next;
   const isModel = next === "daily" || next === "models";
@@ -563,12 +563,16 @@ async function init() {
     });
   }
   for (const button of $$("[data-view]")) button.addEventListener("click", () => showView(button.dataset.view));
-  prediction = setupPrediction(data, initialDate, params.get("mode"), () => {
+  $(".brand").addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    showView("predict");
+  });
+  prediction = setupPrediction(data, initialDate, params.get("mode"), (replayIndex) => {
     if (view !== "predict") return;
-    const index = data.days.findIndex((day) => day.date === $("#predict-date").value);
-    if (index >= 0) {
-      dateIndex = trendDateIndex = index;
-      groupKey = cases[task][data.days[index].date]?.group ?? groupKey;
+    if (replayIndex !== undefined) {
+      dateIndex = trendDateIndex = replayIndex;
+      groupKey = cases[task][data.days[replayIndex].date]?.group ?? groupKey;
     }
     writeUrl();
   });

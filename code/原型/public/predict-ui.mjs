@@ -12,6 +12,7 @@ const flagNames = {
 };
 const flags = Object.keys(flagNames);
 const dayMs = 86400000;
+const cutoff = (date) => new Date(Date.parse(date) - dayMs).toISOString().slice(0, 10) + " 18:00";
 
 const proportion = (value, scale) => Math.max(0, Math.min(100, value / scale * 100));
 const volumeScale = (values) => Math.max(50000, Math.ceil(Math.max(...values) / 50000) * 50000);
@@ -42,9 +43,11 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
   const details = $("#history-details");
   const status = $("#predict-status");
   const error = $("#predict-error");
+  const mainlandFlags = [$("[data-flag=mainland_holiday]"), $("[data-flag=mainland_makeup_workday]")];
   const labels = new Map(data.groups.map((group) => [group.key, group.label + group.directionLabel]));
   let requestVersion = 0;
   let archive;
+  let hasDraft = false;
   let result;
   let changes = [];
   let mode = "replay";
@@ -70,6 +73,14 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
   function showError(message) {
     error.textContent = message;
     error.hidden = !message;
+  }
+
+  function validateCalendar() {
+    const conflict = mainlandFlags.every((field) => field.value === "1");
+    for (const field of mainlandFlags) field.setAttribute("aria-invalid", String(conflict));
+    showError(conflict ? "内地假期和内地补班不能同时为“是”，请将其中一项改为“否”。" : "");
+    if (conflict) status.textContent = "";
+    return !conflict;
   }
 
   function resetVerification() {
@@ -109,19 +120,19 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     $("#replay-prev").disabled = index === 0;
     $("#replay-next").disabled = index === data.days.length - 1;
     for (const button of shortcuts) button.setAttribute("aria-pressed", String(value === button.dataset.replay));
-    const prior = new Date(Date.parse(value) - dayMs).toISOString().slice(0, 10);
-    $("#predict-cutoff").textContent = prior + " 18:00";
+    const predictionTime = cutoff(value);
+    $("#predict-cutoff").textContent = predictionTime;
     $("#replay-calendar").textContent = day.labels.join(" / ");
     $("#replay-rain").textContent = "次日显著降雨预报：" + (rainLabels[day.rain] ?? "无预报");
     changes = [];
     const { regression, classification } = data.comparisons.find((item) => item.key === "overall");
     renderResult({
-      date: value, cutoff: prior + " 18:00 HKT", threshold: data.threshold,
+      date: value, cutoff: predictionTime + " HKT", threshold: data.threshold,
       regressionModel: regression.find((item) => item.final).name,
       classificationModel: classification.find((item) => item.final).name,
       rows: day.rows.map(({ group, predicted, highLine, probability, alert }) => ({ group, predicted, highLine, probability, alert })),
     });
-    onSelectionChange();
+    onSelectionChange(index);
   }
 
   function setMode(next) {
@@ -147,12 +158,22 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     }
     if (replay) {
       date.max = lastDate;
-      selectReplay(byDate.has(date.value) ? date.value : lastReplayDate);
+      selectReplay(lastReplayDate);
     } else {
       date.removeAttribute("max");
       dateError();
-      if (!date.validity.valid) date.value = lastReplayDate;
-      loadInputs();
+      if (hasDraft) {
+        // 回放只借用日期控件，情景表单里仍保留着尚未提交的输入。
+        hideResult();
+        date.value = archive.date;
+        $("#predict-cutoff").textContent = cutoff(date.value);
+        fields.disabled = false;
+        $("#reload-inputs").disabled = false;
+        if (validateCalendar()) status.textContent = "已保留上次未提交的输入。";
+      } else {
+        if (!date.validity.valid) date.value = lastReplayDate;
+        loadInputs();
+      }
       onSelectionChange();
     }
   }
@@ -179,12 +200,14 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     const complete = count === 42 && flags.every((flag) => input.flags[flag] != null);
     details.open = count !== 42;
     status.textContent = complete ? "已载入归档输入，可直接运行。" : "请补充空缺的历史客流和假期信息。";
+    validateCalendar();
   }
 
   async function loadInputs() {
     const version = ++requestVersion;
     hideResult();
     archive = undefined;
+    hasDraft = false;
     changes = [];
     dateError();
     showError("");
@@ -198,8 +221,7 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
       $("#reload-inputs").disabled = false;
       return;
     }
-    const prior = new Date(Date.parse(value) - dayMs).toISOString().slice(0, 10);
-    $("#predict-cutoff").textContent = prior + " 18:00";
+    $("#predict-cutoff").textContent = cutoff(value);
     status.textContent = "正在读取目标日的输入…";
     try {
       const input = await requestJson(`/api/predict-inputs?date=${encodeURIComponent(value)}`);
@@ -299,7 +321,10 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
     event.preventDefault();
     if (mode !== "inference" || fields.disabled || archive?.date !== date.value) return;
     hideResult();
-    showError("");
+    if (!validateCalendar()) {
+      mainlandFlags[0].focus();
+      return;
+    }
     const payload = getPayload();
     changes = changedInputs(payload);
     const version = ++requestVersion;
@@ -313,6 +338,7 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
       });
       if (version !== requestVersion) return;
       renderResult(output);
+      hasDraft = false;
       status.textContent = changes.length ? "模拟情景已计算，归档结果保持不变。" : "已用归档输入复算。";
       if ($("#prediction-title").getBoundingClientRect().top > innerHeight * 0.6) {
         $("#prediction-title").scrollIntoView({block: "start"});
@@ -321,6 +347,7 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
       if (version !== requestVersion) return;
       showError(err.message);
       status.textContent = "请检查输入及模型服务后重试。";
+      error.scrollIntoView({ block: "nearest" });
     } finally {
       if (version === requestVersion) {
         date.disabled = false;
@@ -396,9 +423,9 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
   form.addEventListener("input", (event) => {
     if (mode !== "inference" || event.target === date) return;
     hideResult();
-    showError("");
+    hasDraft = true;
     historyCount();
-    status.textContent = "输入已修改，可重新计算。";
+    if (validateCalendar()) status.textContent = "输入已修改，可重新计算。";
   });
   date.addEventListener("change", () => {
     if (mode === "replay") selectReplay(date.value);
@@ -426,6 +453,9 @@ export function setupPrediction(data, initialDate, initialMode, onSelectionChang
   setMode(initialMode === "inference" ? "inference" : "replay");
   return {
     resetVerification,
-    selectDate(value) { if (mode === "replay") selectReplay(value); },
+    syncReplayDate(value) {
+      lastReplayDate = value;
+      if (mode === "replay") selectReplay(value);
+    },
   };
 }

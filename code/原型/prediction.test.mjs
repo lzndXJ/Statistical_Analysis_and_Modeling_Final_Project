@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { loadDashboard, sources } from "./data.mjs";
 import { loadPredictionInputs, runPrediction, validateDate } from "./prediction.mjs";
+import { createPrototypeServer } from "./server.mjs";
 
 const python = process.env.PREDICTION_PYTHON || "python";
 const getInputs = loadPredictionInputs();
@@ -118,6 +120,35 @@ test("情景按本次日历、降雨和历史推理，恢复归档后完全复�
   assert.ok(future.rows.every((row) => !("actual" in row) && !("actualHigh" in row)));
   assert.deepEqual(restored, original);
   assert.deepEqual(await readFile(sources.holidays), calendar);
+});
+
+test("内地放假与补班同日返回 HTTP 400，香港公众假期可与内地补班并存", async (t) => {
+  const server = await createPrototypeServer(python);
+  t.after(() => server.close());
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${server.address().port}/api/predict`;
+  const sample = (await getInputs)(sampleDate);
+  for (const [hk_holiday, mainland_holiday, mainland_makeup_workday, status] of [
+    [0, 1, 1, 400],
+    [0, 1, 0, 200],
+    [0, 0, 1, 200],
+    [1, 0, 1, 200],
+  ]) {
+    const flags = { ...sample.flags, hk_holiday, mainland_holiday, mainland_makeup_workday };
+    const response = await fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...sample, flags }),
+    });
+    const result = await response.json();
+    assert.equal(response.status, status, JSON.stringify(flags));
+    if (status === 400) {
+      assert.match(result.error, /内地假期.*内地补班/);
+      assert.ok(!("rows" in result));
+    } else {
+      assert.equal(result.rows.length, 6);
+    }
+  }
 });
 
 test("缺少客流、未知假期或非法预报均拒绝推理", async () => {

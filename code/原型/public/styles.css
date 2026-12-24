@@ -219,7 +219,7 @@ footer { margin-top: 20px; padding-block: 12px 18px; border-top: 1px solid var(-
   .axis-labels span:nth-child(2), .axis-labels span:nth-child(4) { display: none; }
 }
 
-.prediction-form { border-block: 1px solid var(--line); padding-block: 14px; }
+.prediction-form { min-width: 0; border-block: 1px solid var(--line); padding-block: 14px; }
 .prediction-heading { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; padding-bottom: 14px; border-bottom: 1px solid var(--soft-line); }
 .prediction-time { display: grid; gap: 4px; margin-right: auto; }
 .prediction-time span, .prediction-inputs label { color: var(--muted); font-size: 12px; }
@@ -234,6 +234,7 @@ footer { margin-top: 20px; padding-block: 12px 18px; border-top: 1px solid var(-
 .prediction-inputs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
 .prediction-inputs label { display: grid; gap: 5px; font-weight: 650; }
 .prediction-inputs select { width: 100%; font-weight: 400; }
+.prediction-inputs select[aria-invalid="true"] { border-color: #973b34; }
 .history-details { border-block: 1px solid var(--soft-line); margin-block: 15px 12px; }
 .history-details summary { padding: 11px 0; cursor: pointer; font-weight: 650; }
 #history-progress { float: right; color: var(--muted); font-weight: 400; font-size: 12px; }
@@ -244,7 +245,7 @@ footer { margin-top: 20px; padding-block: 12px 18px; border-top: 1px solid var(-
 .history-details .panel-foot { padding-block: 8px; }
 .prediction-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 #predict-status { color: var(--muted); font-size: 12px; }
-#predict-error { margin-top: 8px; }
+#predict-error { margin-bottom: 8px; }
 .prediction-result { min-width: 0; padding-bottom: 12px; }
 .prediction-kpis { display: grid; grid-template-columns: 1fr 1fr 1.5fr; border-block: 1px solid var(--soft-line); background: var(--wash); margin-bottom: 14px; }
 .prediction-kpis > div { padding: 12px 16px; }
