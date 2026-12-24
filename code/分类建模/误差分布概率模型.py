@@ -116,8 +116,9 @@ def fit(fitting):
     return {"spec": SPEC, "fit": fit_errors(panel, target, weights, SPEC)}
 
 
-def predict_from_parameters(rows, model):
-    panel = prepare_panel(rows)
+def predict_from_parameters(rows, model, *, calendar=None):
+    """仅情景预测传入本次日历，缺省使用归档日历。"""
+    panel = prepare_panel(rows, calendar=calendar)
     fit, spec = model["fit"], model["spec"]
     levels, available = forecast_levels(panel, fit, spec)
     return risk_from_errors(panel, fit, spec, levels, available)

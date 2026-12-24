@@ -28,13 +28,14 @@ def predict_baseline(training, validation):
     )
 
 
-def preholiday_departures(data):
+def preholiday_departures(data, *, next_holiday=None):
     """目标日为普通工作日、下一自然日香港或内地放假，且方向为出境。"""
-    calendar = read_holiday_calendar()
-    holiday = calendar[HOLIDAY_FIELDS].eq(1).any(axis=1)
-    next_holiday = (data["date"] + pd.Timedelta(days=1)).map(holiday)
-    if next_holiday.isna().any():
-        raise ValueError("节前出境修正需要覆盖目标日次日的假期日历")
+    if next_holiday is None:
+        calendar = read_holiday_calendar()
+        holiday = calendar[HOLIDAY_FIELDS].eq(1).any(axis=1)
+        next_holiday = (data["date"] + pd.Timedelta(days=1)).map(holiday)
+        if next_holiday.isna().any():
+            raise ValueError("节前出境修正需要覆盖目标日次日的假期日历")
     return (ordinary_day_mask(data) & data["is_weekend"].eq(0)
             & next_holiday & data["direction"].eq("departure"))
 
@@ -52,10 +53,11 @@ def fit(training):
     return params
 
 
-def predict_from_parameters(rows, model, *, corrected=True):
+def predict_from_parameters(rows, model, *, corrected=True, next_holiday=None):
+    """单日情景可传入次日放假标记，训练和回测仍查归档日历。"""
     y = predict_regression(rows, model, design_matrix)
     if corrected:
-        y = y + preholiday_departures(rows).to_numpy() * model["correction"]
+        y = y + preholiday_departures(rows, next_holiday=next_holiday).to_numpy() * model["correction"]
     return y
 
 
