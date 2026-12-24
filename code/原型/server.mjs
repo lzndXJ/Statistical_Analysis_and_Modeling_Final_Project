@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { loadDashboard, sources } from "./data.mjs";
+import { drawFigure } from "./figures.mjs";
 import { loadPredictionInputs, readPredictionRequest, runPrediction } from "./prediction.mjs";
 
 const publicDir = new URL("public/", import.meta.url);
@@ -24,7 +25,8 @@ const assets = new Map([
 ]);
 
 export async function createPrototypeServer(python = process.env.PREDICTION_PYTHON || "python") {
-  const dashboard = JSON.stringify(await loadDashboard());
+  const data = await loadDashboard();
+  const dashboard = JSON.stringify(data);
   const predictionInputs = await loadPredictionInputs();
   const sendJson = (response, status, body) => {
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
@@ -76,8 +78,16 @@ export async function createPrototypeServer(python = process.env.PREDICTION_PYTH
       return;
     }
     try {
-      const [file, type] = asset;
-      const content = await readFile(file);
+      const [file, mediaType] = asset;
+      let type = mediaType;
+      let content;
+      try {
+        content = await readFile(file);
+      } catch (error) {
+        if (error.code !== "ENOENT" || type !== "image/png") throw error;
+        content = Buffer.from(await drawFigure(path, data.comparisons));
+        type = "image/svg+xml; charset=utf-8";
+      }
       if (type.startsWith("text/csv")) {
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + file.pathname.split("/").at(-1));
       }

@@ -1,2 +1,2 @@
-# 与根目录中的模型运行环境保持一致
--r ../../requirements.txt
+# 与分析程序中的模型运行环境保持一致
+-r ../requirements.txt

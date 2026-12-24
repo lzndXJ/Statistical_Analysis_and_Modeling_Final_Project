@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { firstDay, forecastLevel, groups, indexRows, parseCsv, sources } from "./data.mjs";
+import { firstDay, forecastLevel, groups, indexRows, parseCsv, passengerFile, sources } from "./data.mjs";
 
 const dayMs = 86400000;
 const worker = fileURLToPath(new URL("predict.py", import.meta.url));
@@ -19,7 +19,7 @@ const shifted = (date, offset) => new Date(Date.parse(date) + offset * dayMs).to
 
 export async function loadPredictionInputs() {
   const [counts, calendar, forecasts] = await Promise.all([
-    new URL("../../data/passenger_daily.csv", import.meta.url), sources.holidays, sources.weather,
+    passengerFile, sources.holidays, sources.weather,
   ].map(async (file) => parseCsv(await readFile(file, "utf8"))));
   const history = indexRows(counts, (row) => `${row.date}|${row.control_point}|${row.direction}`);
   const calendars = indexRows(calendar, (row) => row.date);
@@ -89,7 +89,7 @@ export function runPrediction(payload, python) {
     }, (error, stdout, stderr) => {
       if (error) {
         console.error(stderr || error.message);
-        reject(new Error("模型运行失败。请确认服务使用 Python 3.13、已安装根目录 requirements.txt，并核对数据与参数版本。"));
+        reject(new Error("模型运行失败。请确认服务使用 Python 3.13、已安装 code/requirements.txt 中的依赖，并核对数据与参数版本。"));
         return;
       }
       try { resolve(JSON.parse(stdout)); }
